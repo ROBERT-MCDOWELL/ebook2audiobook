@@ -88,7 +88,10 @@ ebook_modes = {
 save_session_keys_except = [
     'blocks_orig',
     'blocks_saved',
-    'blocks_current'
+    'blocks_current',
+    # the voices a block may play (lib/gradio.py _block_voice_file()): built by the server only, never sent to the browser
+    # nor taken back from it, a list restored from the browser would serve any file it names
+    'voice_options'
 ]
 
 file_prefixes = {
@@ -285,6 +288,8 @@ class SessionContext:
             "translate_iso1": None,
             "voice": None,
             "voice_dir": None,
+            # the voice list of this session, (label, voice) as lib/gradio.py _update_gr_voice_list() builds it
+            "voice_options": [],
             "voice_map": {},
             "voice_default_alert": None,
             "vc_alert": False,

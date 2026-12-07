@@ -161,6 +161,8 @@ def build_interface(args:dict)->gr.Blocks:
             for lang, details in language_mapping.items()
         ]
         translate_options = []
+        # the choices of the voice lists when the interface is built only: shared by every session, the list of each
+        # session is session['voice_options'] (_update_gr_voice_list())
         voice_options = []
         tts_engine_options = []
         custom_model_options = []
@@ -681,7 +683,8 @@ def build_interface(args:dict)->gr.Blocks:
             gr_blocks_expands = gr.JSON(value=[False] * page_size, visible=False)
             # the voice data of the blocks page for header.js set_blocks_voice_data(): labels, the voice labels (the lists as
             # wide as the longest), files, the voice sample of each block in gradio's cache, played by the ▶ with no server
-            # event (header.js click_block_voice_play()). slot and file: the sample of one block, after a voice change
+            # event (header.js click_block_voice_play()). slot and file: the sample of one block, after a voice change. page:
+            # the page of both, a voice change answered after ◀ ▶ is not taken for the same slot of the next page
             gr_blocks_voice_data = gr.JSON(value={}, visible=False)
 
             with gr.Group(visible=False, elem_id='gr_group_blocks', elem_classes='gr-group-main') as gr_group_blocks:
@@ -758,8 +761,8 @@ def build_interface(args:dict)->gr.Blocks:
                             # the ▶ runs no event: header.js click_block_voice_play() plays the sample of the block (gr_blocks_voice_data
                             # files), a voice change sends the sample of the new voice
                             acc_voice_list.input(
-                                fn=lambda voice, _i=i: (gr.update(visible=voice is not None), {'slot': _i, 'file': _block_voice_file(voice)}),
-                                inputs=[acc_voice_list],
+                                fn=lambda session_id, page, voice, _i=i: _change_block_voice(session_id, page, voice, _i),
+                                inputs=[gr_session, gr_blocks_page, acc_voice_list],
                                 outputs=[acc_voice_play_btn, gr_blocks_voice_data],
                                 js=f'(voice)=>{{window.stop_block_voice_play({i});return voice;}}',
                                 show_progress='hidden'
@@ -1697,7 +1700,9 @@ def build_interface(args:dict)->gr.Blocks:
                 try:
                     state = {}
                     if f is not None:
-                        if len(voice_options) > max_custom_voices:
+                        session = context.get_session(session_id)
+                        voice_count = len(session.get('voice_options') or []) if session and session.get('id', False) else 0
+                        if voice_count > max_custom_voices:
                             error = legends['error_max_custom_voices'].format(max=max_custom_voices)
                             state['type'] = 'warning'
                             state['msg'] = error
@@ -1705,8 +1710,7 @@ def build_interface(args:dict)->gr.Blocks:
                             error = legends['error_audio_format_invalid']
                             state['type'] = 'warning'
                             state['msg'] = error
-                        else:                  
-                            session = context.get_session(session_id)
+                        else:
                             if session and session.get('id', False) and session['status'] not in [status_tags['READY'], status_tags['END']]:
                                 error = _lock_error(session_id)
                                 state['type'] = 'warning'
@@ -1747,12 +1751,15 @@ def build_interface(args:dict)->gr.Blocks:
                 try:
                     session = context.get_session(session_id)
                     if session and session.get('id', False):
-                        if not voice_options or selected is None:
+                        # this session's list: another session's language or engine change took a valid voice for an
+                        # unknown one and set the first voice of its own list instead
+                        options = session.get('voice_options') or []
+                        if not options or selected is None:
                             new_voice = None
                         else:
-                            voice_value = voice_options[0][1]
+                            voice_value = options[0][1]
                             new_voice = next(
-                                (value for label, value in voice_options if value == selected),
+                                (value for label, value in options if value == selected),
                                 voice_value,
                             )
                         if session.get('ebook_mode') == ebook_modes['DIRECTORY'] and session.get('ebook_selected'):
@@ -2571,7 +2578,7 @@ def build_interface(args:dict)->gr.Blocks:
             def _click_gr_deletion(session_id:str, voice_path:str, custom_model:str, audiobook:str, method:str|None=None)->tuple:
                 deleting = False
                 try:
-                    nonlocal models, voice_options
+                    nonlocal models
                     if method is None:
                         # ✗: the modal is closed, the lock taken by 🗑 must be released too
                         session = context.get_session(session_id)
@@ -2610,7 +2617,7 @@ def build_interface(args:dict)->gr.Blocks:
                                         session['blocks_current'] = blocks_current
                                         save_db_blocks(session_id)
                                     session['voice'] = fallback
-                                    voice_options = [(i, v) for i, v in voice_options if v != deleted_voice]
+                                    # the voice list is built again from the disk below (_update_gr_voice_list())
                                     msg = legends['msg_voice_deleted'].format(name=re.sub(r".wav$", "", selected_name))
                                     show_alert(session_id, {'type': 'info', 'msg': msg})
                                     return gr.update(value='', visible=False), gr.update(), gr.update(), _update_gr_voice_list(session_id)
@@ -2661,7 +2668,7 @@ def build_interface(args:dict)->gr.Blocks:
 
             def _update_gr_voice_list(session_id:str)->dict:
                 try:
-                    nonlocal models, voice_options
+                    nonlocal models
                     session = context.get_session(session_id)
                     if session and session.get('id', False):
                         models = load_engine_presets(session['tts_engine'])
@@ -2804,7 +2811,10 @@ def build_interface(args:dict)->gr.Blocks:
                         selected_voice = session['voice']
                         if session.get('ebook_mode') == ebook_modes['DIRECTORY'] and session.get('ebook_selected'):
                             selected_voice = (session.get('voice_map') or {}).get(session['ebook_selected'], session['voice'])
-                        voice_options = options
+                        # this session's list, not the interface's voice_options shared by every session: the block lists,
+                        # their ▶ (_block_voice_file()) and _change_gr_voice_list() take it, another session's language or
+                        # engine change no longer offers its voices (its own uploaded ones too) to this one
+                        session['voice_options'] = options
                         # only the engine's default voice (conf_models.py default_speaker, voices/eng) for the TTS language,
                         # the source one or the translation's, and not an XTTS language (whose conversion fixes the accent):
                         # the speech gets that voice's accent until a voice in the language is added. Told once per
@@ -3650,15 +3660,23 @@ def build_interface(args:dict)->gr.Blocks:
                     exception_alert(session_id, error)
                 return gr.update(), event, gr.update(), gr.update(), gr.update()
 
-            def _block_voice_file(voice:str|None)->str|None:
+            def _block_voice_file(voice:str|None, options:list)->str|None:
                 # the voice sample in gradio's cache (served at /gradio_api/file=), played by the ▶ of a block with no server
-                # event (header.js click_block_voice_play()). Only a voice of the lists: the value comes from the browser
+                # event (header.js click_block_voice_play()). Only a voice of options, the session's own list
+                # (session['voice_options']): the value comes from the browser
                 try:
-                    if voice and any(v == voice for _, v in voice_options) and os.path.isfile(voice):
+                    if voice and any(v == voice for _, v in options) and os.path.isfile(voice):
                         return gr_blocks_voice_data.move_resource_to_block_cache(voice)
                 except Exception as e:
                     print(f'_block_voice_file(): {e}')
                 return None
+
+            def _change_block_voice(session_id:str, page:int, voice:str|None, slot:int)->tuple:
+                # a block voice changed: its ▶, and the sample of the new voice for header.js set_blocks_voice_data() with
+                # the page it was picked on, a reply landing after ◀ ▶ is dropped there
+                session = context.get_session(session_id)
+                options = (session.get('voice_options') or []) if session and session.get('id', False) else []
+                return gr.update(visible=voice is not None), {'page': int(page or 0), 'slot': slot, 'file': _block_voice_file(voice, options)}
 
             def _populate_page(session_id:str, page:int, blocks:list[dict], with_open:bool=True, with_choices:bool=True)->tuple:
                 # with_choices: the voice lists get their choices, the hidden ones too, the voice labels go to header.js. Not
@@ -3667,6 +3685,7 @@ def build_interface(args:dict)->gr.Blocks:
                 if session and session.get('id', False):
                     if session['status'] in [status_tags['EDIT']]:
                         start = int(page) * page_size
+                        options = session.get('voice_options') or []
                         updates = []
                         expands = []
                         files = []
@@ -3686,14 +3705,14 @@ def build_interface(args:dict)->gr.Blocks:
                                     updates.append(gr.update(label=legends['block_label'].format(idx=idx), visible=True, elem_classes=acc_classes))
                                 updates.append(gr.update(value=b['keep']))
                                 if with_choices:
-                                    updates.append(gr.update(value=b.get('voice'), choices=voice_options))
+                                    updates.append(gr.update(value=b.get('voice'), choices=options))
                                 else:
                                     updates.append(gr.update(value=b.get('voice')))
                                 updates.append(gr.update(value=b['text']))
                                 updates.append(gr.update(visible=b.get('voice') is not None))
                                 voice = b.get('voice')
                                 if voice not in voice_files:
-                                    voice_files[voice] = _block_voice_file(voice)
+                                    voice_files[voice] = _block_voice_file(voice, options)
                                 files.append(voice_files[voice])
                             else:
                                 expands.append(False)
@@ -3703,14 +3722,14 @@ def build_interface(args:dict)->gr.Blocks:
                                 # a hidden list keeps its choices for paging, which sends the value only: without them a
                                 # last page restored with fewer blocks left the others with the empty choices of the
                                 # build (or the list of a former language), and ◀ filled them with a voice and no menu
-                                updates.append(gr.update(value=None, choices=voice_options) if with_choices else gr.update())
+                                updates.append(gr.update(value=None, choices=options) if with_choices else gr.update())
                                 updates.append(gr.update())
                                 updates.append(gr.update())
                         end = min(start + page_size, len(blocks))
                         header = gr.update(value=legends['gr_blocks_header'].format(start=start, end=end-1, total=len(blocks)-1))
-                        voice_data = {'files': files}
+                        voice_data = {'page': int(page), 'files': files}
                         if with_choices:
-                            voice_data['labels'] = [str(label) for label, value in voice_options]
+                            voice_data['labels'] = [str(label) for label, value in options]
                         return (*updates, header, expands, voice_data)
                 return tuple(gr.update() for _ in range(len(blocks_components_flat) + 3))
 
