@@ -3661,8 +3661,8 @@ def build_interface(args:dict)->gr.Blocks:
                 return None
 
             def _populate_page(session_id:str, page:int, blocks:list[dict], with_open:bool=True, with_choices:bool=True)->tuple:
-                # with_choices: the voice lists get their choices, the voice labels go to header.js. Not when paging (◀ ▶):
-                # the voices cannot change while the blocks are shown, gradio keeps the choices sent before
+                # with_choices: the voice lists get their choices, the hidden ones too, the voice labels go to header.js. Not
+                # when paging (◀ ▶): the voices cannot change while the blocks are shown, gradio keeps the choices sent before
                 session = context.get_session(session_id)
                 if session and session.get('id', False):
                     if session['status'] in [status_tags['EDIT']]:
@@ -3700,7 +3700,10 @@ def build_interface(args:dict)->gr.Blocks:
                                 files.append(None)
                                 updates.append(gr.update(visible=False))
                                 updates.append(gr.update())
-                                updates.append(gr.update())
+                                # a hidden list keeps its choices for paging, which sends the value only: without them a
+                                # last page restored with fewer blocks left the others with the empty choices of the
+                                # build (or the list of a former language), and ◀ filled them with a voice and no menu
+                                updates.append(gr.update(value=None, choices=voice_options) if with_choices else gr.update())
                                 updates.append(gr.update())
                                 updates.append(gr.update())
                         end = min(start + page_size, len(blocks))
