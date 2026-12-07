@@ -683,8 +683,9 @@ def build_interface(args:dict)->gr.Blocks:
             gr_blocks_expands = gr.JSON(value=[False] * page_size, visible=False)
             # the voice data of the blocks page for header.js set_blocks_voice_data(): labels, the voice labels (the lists as
             # wide as the longest), files, the voice sample of each block in gradio's cache, played by the ▶ with no server
-            # event (header.js click_block_voice_play()). slot and file: the sample of one block, after a voice change. page:
-            # the page of both, a voice change answered after ◀ ▶ is not taken for the same slot of the next page
+            # event (header.js click_block_voice_play()) and shown only when its block has one. slot, file and seq: the sample
+            # of one block, after a voice change. page: the page of both, a voice change answered after ◀ ▶ is not taken for
+            # the same slot of the next page
             gr_blocks_voice_data = gr.JSON(value={}, visible=False)
 
             with gr.Group(visible=False, elem_id='gr_group_blocks', elem_classes='gr-group-main') as gr_group_blocks:
@@ -759,15 +760,18 @@ def build_interface(args:dict)->gr.Blocks:
                                 outputs=[acc_text]
                             )
                             # the ▶ runs no event: header.js click_block_voice_play() plays the sample of the block (gr_blocks_voice_data
-                            # files), a voice change sends the sample of the new voice
+                            # files), a voice change sends the sample of the new voice. header.js shows the ▶ (set_blocks_voice_buttons()),
+                            # not gradio: a reply landing after ◀ ▶ set the ▶ of the same slot of the next page. js: args, the inputs, all
+                            # given back (several inputs, gradio does not wrap a single value), args[2] the voice picked
                             acc_voice_list.input(
                                 fn=lambda session_id, page, voice, _i=i: _change_block_voice(session_id, page, voice, _i),
                                 inputs=[gr_session, gr_blocks_page, acc_voice_list],
-                                outputs=[acc_voice_play_btn, gr_blocks_voice_data],
-                                js=f'(voice)=>{{window.stop_block_voice_play({i});return voice;}}',
+                                outputs=[gr_blocks_voice_data],
+                                js=f'(...args)=>{{window.stop_block_voice_play({i},args[2]);return args;}}',
                                 show_progress='hidden'
                             )
-                        block_components.append((acc, acc_keep, acc_voice_list, acc_text, acc_voice_play_btn))
+                        # the ▶ is not among them: no server update, header.js shows it when its block has a sample
+                        block_components.append((acc, acc_keep, acc_voice_list, acc_text))
 
                 with gr.Row(elem_id='gr_row_buttons', visible=True) as gr_row_buttons:
                     gr_blocks_cancel_btn = gr.Button('🡄', elem_id='gr_blocks_cancel_btn', elem_classes=['gr-blocks-buttons'], variant='stop', scale=0, size='md')
@@ -3671,12 +3675,17 @@ def build_interface(args:dict)->gr.Blocks:
                     print(f'_block_voice_file(): {e}')
                 return None
 
-            def _change_block_voice(session_id:str, page:int, voice:str|None, slot:int)->tuple:
-                # a block voice changed: its ▶, and the sample of the new voice for header.js set_blocks_voice_data() with
-                # the page it was picked on, a reply landing after ◀ ▶ is dropped there
+            # seq of the voice change replies: gr_blocks_voice_data fires change on a new value only, two equal replies in a
+            # row (two voices with no sample on one slot) left the ▶ of the second waiting for a reply never taken
+            block_voice_seq = [0]
+
+            def _change_block_voice(session_id:str, page:int, voice:str|None, slot:int)->dict:
+                # a block voice changed: the sample of the new voice for header.js set_blocks_voice_data(), which shows its ▶
+                # (none without a sample), with the page it was picked on, a reply landing after ◀ ▶ is dropped there
                 session = context.get_session(session_id)
                 options = (session.get('voice_options') or []) if session and session.get('id', False) else []
-                return gr.update(visible=voice is not None), {'page': int(page or 0), 'slot': slot, 'file': _block_voice_file(voice, options)}
+                block_voice_seq[0] += 1
+                return {'page': int(page or 0), 'slot': slot, 'file': _block_voice_file(voice, options), 'seq': block_voice_seq[0]}
 
             def _populate_page(session_id:str, page:int, blocks:list[dict], with_open:bool=True, with_choices:bool=True)->tuple:
                 # with_choices: the voice lists get their choices, the hidden ones too, the voice labels go to header.js. Not
@@ -3709,7 +3718,6 @@ def build_interface(args:dict)->gr.Blocks:
                                 else:
                                     updates.append(gr.update(value=b.get('voice')))
                                 updates.append(gr.update(value=b['text']))
-                                updates.append(gr.update(visible=b.get('voice') is not None))
                                 voice = b.get('voice')
                                 if voice not in voice_files:
                                     voice_files[voice] = _block_voice_file(voice, options)
@@ -3723,7 +3731,6 @@ def build_interface(args:dict)->gr.Blocks:
                                 # last page restored with fewer blocks left the others with the empty choices of the
                                 # build (or the list of a former language), and ◀ filled them with a voice and no menu
                                 updates.append(gr.update(value=None, choices=options) if with_choices else gr.update())
-                                updates.append(gr.update())
                                 updates.append(gr.update())
                         end = min(start + page_size, len(blocks))
                         header = gr.update(value=legends['gr_blocks_header'].format(start=start, end=end-1, total=len(blocks)-1))
