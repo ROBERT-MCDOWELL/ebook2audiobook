@@ -103,13 +103,16 @@ class NonTextFilter:
         r'\d*[A-Z][a-z]?\d*(?:\s*[+\-]\s*\d*[A-Z][a-z]?\d*)*'
     )
     # an SML placeholder is never an operand: 'SMLZZ0ZZSML > Marty' took the [break] and the word with it
+    _EQ_OPERAND = r'(?:\b(?!SMLZZ\d+ZZSML)[A-Za-z]\w*|\d+(?:\.\d+)?)'
+    # both sides whole (a + b = c), or 2 + 2 = 4 lost its "2 = 4" and left "2 +". See _strip_equation()
     _BARE_EQUATION = re.compile(
-        r'(?:\b(?!SMLZZ\d+ZZSML)[A-Za-z]\w*|\d+(?:\.\d+)?)'
+        rf'{_EQ_OPERAND}(?:\s*[+\-*/^]\s*{_EQ_OPERAND})*'
         r'(?:\s*[\(\)])?'
         r'\s*[=≠≈≤≥<>]+\s*'
-        r'(?:\b(?!SMLZZ\d+ZZSML)[A-Za-z]\w*|\d+(?:\.\d+)?)'
-        r'(?:\s*[+\-*/^]\s*(?:\b(?!SMLZZ\d+ZZSML)[A-Za-z]\w*|\d+(?:\.\d+)?))*'
+        rf'{_EQ_OPERAND}(?:\s*[+\-*/^]\s*{_EQ_OPERAND})*'
     )
+    # an operator between two numbers (2 + 2, 5 > 3) is spoken by math2words: it counts as text in _filter_sentences()
+    _NUMERIC_OPERATOR = re.compile(r'(?<=\d\s*)[+*^=≠≈≤≥<>×÷±](?=\s*\d)')
     # '>' opening a paragraph quotes a message or an email (> Marty, I have bad news.): drop it, never say "greater than"
     _QUOTE_MARKER = re.compile(r'(?:^|(?<=\n)|(?<=SMLZZ\d+ZZSML))[ \t]*>+(?=\s)')
     _PLACEHOLDER_RE = re.compile(r'SMLZZ(\d+)ZZSML')
@@ -155,7 +158,7 @@ class NonTextFilter:
         text = self._FILE_PATH.sub(' ', text)
         text = self._CHEM_EQUATION.sub(' ', text)
         if self.aggressive:
-            text = self._BARE_EQUATION.sub(' ', text)
+            text = self._BARE_EQUATION.sub(self._strip_equation, text)
         text = self._strip_unicode_math(text)
         text = self._EMOJI_RE.sub(' ', text)
         text = self._CHARS_REMOVE_RE.sub(' ', text)
@@ -191,6 +194,10 @@ class NonTextFilter:
         if letters and not re.search(r'\p{L}{2}', body) and all(self._MATH_VARIABLE.match(c) for c in letters):
             return ' '
         return m.group(0)
+
+    def _strip_equation(self, m:re.Match)->str:
+        # a letter variable (x = y + 3) is not prose, numbers only (2 + 2 = 4, 5 > 3) is arithmetic math2words speaks
+        return ' ' if re.search(r'\p{L}', m.group(0)) else m.group(0)
 
     def _strip_unicode_math(self, s:str)->str:
         ranges = self._MATH_UNICODE_RANGES
@@ -257,7 +264,7 @@ class NonTextFilter:
                 1 for c in non_space
                 if c.isalpha() or c.isdigit() or c in punct
                 or self._is_mark(c)
-            )
+            ) + sum(1 for m in self._NUMERIC_OPERATOR.finditer(s) if m.group() not in punct)
             if text_chars / len(non_space) < self.alpha_ratio:
                 continue
             if no_space:
