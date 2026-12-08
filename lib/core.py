@@ -3021,7 +3021,32 @@ def ordinal2words(text:str, lang:str, lang_iso1:str, is_num2words_compat:bool)->
                 return entry.get('spoken', '{ordinal}').format(ordinal=ordinal)
         return m.group(0)
 
-    return ordinal_re.sub(_repl, text)
+    def _repl_degree(m:re.Match)->str:
+        # ita 1° maggio, il 2° piano: the degree sign typed for º, an ordinal only before a month or after an article
+        article, sep, n = m.group(1), m.group(2) or '', int(m.group(3))
+        if article is None and not degree_month_re.match(m.string, m.end()):
+            return m.group(0)
+        try:
+            ordinal = num2words(n, to='ordinal', lang=new_lang_iso1)
+        except Exception:
+            return m.group(0)
+        endings = degree['articles'].get(article.lower().replace('’', "'")) if article else None
+        if endings:
+            ordinal = ' '.join(get_suffixed_words(word, endings) for word in ordinal.split())
+        return f"{article or ''}{sep}{ordinal}"
+
+    text = ordinal_re.sub(_repl, text)
+    degree = ordinals.get('degree')
+    if degree and '°' in text:
+        articles = '|'.join(re.escape(a).replace("'", "['’]") for a in sorted(degree['articles'], key=len, reverse=True))
+        degree_re = re.compile(
+            r"(?:(?<![\p{L}\p{M}'’])(" + articles + r")(\s*))?"
+            r'(?<![\d.,\-−+±])(\d+)°(?!\s?(?:[CFK]\b|celsius|fahrenheit|kelvin))',
+            re.IGNORECASE
+        )
+        degree_month_re = re.compile(r'\s+(?:' + '|'.join(degree['months']) + r')\b', re.IGNORECASE)
+        text = degree_re.sub(_repl_degree, text)
+    return text
 
 def get_suffixed_words(words:str, endings:dict)->str:
     # a number read with its glued suffix (see language_number_suffixes): sixty -> sixties, drei -> dreier

@@ -827,6 +827,23 @@ language_ordinal_suffixes = {
         ]
     },
     "ita": {
+        # the degree sign typed for º: an ordinal before a month (1° maggio) or after a singular article, articulated
+        # preposition or possessive (il 2° piano, al 3° posto, la 1° volta -> la prima volta) whose "endings" give its gender.
+        # anything else stays degrees: 30° all'ombra, un angolo di 90°, i 40° di febbre, 20°C, 37,5°, -5°
+        "degree": {
+            "months": ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"],
+            "articles": {
+                **dict.fromkeys([
+                    "il", "lo", "l'", "un", "uno", "al", "allo", "all'", "del", "dello", "dell'", "nel", "nello", "nell'", "dal", "dallo",
+                    "dall'", "sul", "sullo", "sull'", "col", "quel", "quello", "quell'", "questo", "quest'",
+                    "mio", "tuo", "suo", "nostro", "vostro", "loro"
+                ], {}),
+                **dict.fromkeys([
+                    "la", "una", "un'", "alla", "della", "nella", "dalla", "sulla", "colla", "quella", "questa",
+                    "mia", "tua", "sua", "nostra", "vostra"
+                ], {"o": "a"})
+            }
+        },
         "suffixes": [
             {"suffix": r"º|ᵒ|o"},
             {"suffix": r"ª|ᵃ|a", "endings": {"o": "a"}}
