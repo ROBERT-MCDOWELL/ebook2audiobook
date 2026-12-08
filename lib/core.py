@@ -2126,6 +2126,14 @@ def filter_blocks(session_id:str, idx:int, doc:EpubHtml, stanza_nlp:Pipeline, is
                                 show_alert(session_id, {"type": "warning", "msg": error})
                         except Exception as ocr_err:
                             print(f'OCR error on {img_zip_path}: {ocr_err}')
+            # a superscript suffix joins its number or abbreviation (2<sup>e</sup>, XIX<sup>e</sup>, 1<sup>st</sup>, M<sup>me</sup>):
+            # _tuple_row() reads every string apart, and "2 e" was never read as an ordinal
+            for sup in body.find_all('sup'):
+                sup_text = sup.get_text(strip=True)
+                prev = sup.previous_sibling
+                if type(prev) is NavigableString and re.fullmatch(r'[^\W\d_]{1,4}', sup_text) and re.search(r'[\dIVXLCDM]$', prev):
+                    prev.replace_with(NavigableString(f'{prev}{sup_text}'))
+                    sup.decompose()
             tuples_list = list(_tuple_row(body))
             if not tuples_list:
                 msg = legends['msg_no_text_no_images_skip']
@@ -2982,6 +2990,34 @@ def decade2words(text:str, lang:str, lang_iso1:str, is_num2words_compat:bool)->s
 
     return decade_re.sub(_repl, text)
 
+def ordinal2words(text:str, lang:str, lang_iso1:str, is_num2words_compat:bool)->str:
+    # an ordinal with the language suffix (fra: 1er, 1re, 2e, 3ème, 2nde, 1ᵉʳ, XIXe, Ier) read with num2words to='ordinal'
+    # in the gender and number its suffix tells: premier, première, deuxième, troisièmes, seconde, dix-neuvième.
+    # read as a cardinal it kept its letters (un er, deux e) and a roman one stayed written
+    ordinals = language_ordinal_suffixes.get(lang)
+    if not ordinals or not is_num2words_compat:
+        return text
+    new_lang_iso1 = (lang_iso1 or 'en').replace('zh', 'zh_CN')
+    ordinal_re = re.compile(r'(?<!' + number_glue_class + r')(?<!\d[.,])(?:(\d+)|([IVXLCDM]+))([^\W\d_]++)(?!\d)')
+
+    def _repl(m:re.Match)->str:
+        if m.group(1):
+            n, flags = int(m.group(1)), re.IGNORECASE
+        elif is_roman_numeral(m.group(2)):
+            # a short one with L C D M is a word (Me, Ce, De, Le), a caps suffix a word in caps (VIE)
+            n, flags = roman_to_int(m.group(2)), 0
+        else:
+            return m.group(0)
+        for suffix, only, spoken in ordinals:
+            if (only is None or only == n) and re.fullmatch(suffix, m.group(3), flags):
+                try:
+                    return spoken.format(ordinal=num2words(n, to='ordinal', lang=new_lang_iso1))
+                except Exception:
+                    return m.group(0)
+        return m.group(0)
+
+    return ordinal_re.sub(_repl, text)
+
 def get_suffixed_words(words:str, endings:dict)->str:
     # a number read with its glued suffix (see language_number_suffixes): sixty -> sixties, drei -> dreier
     for ending, spoken in endings.items():
@@ -3085,6 +3121,8 @@ def math2words(text:str, lang:str, lang_iso1:str, tts_engine:str, is_num2words_c
     # Matches any digits + optional space/NBSP + st/nd/rd/th, not glued into words.
     re_ordinal = re.compile(r'(?<!\w)(\d+)(?:\s|\u00A0)*(?:st|nd|rd|th)(?!\w)')
     text = re.sub(r'(\d)\)', r'\1 : ', text)
+    # the language ordinal suffixes first: a french 2nd is "second", not the english rule's "deuxième"
+    text = ordinal2words(text, lang, lang_iso1, is_num2words_compat)
     text = re_ordinal.sub(_ordinal_to_words, text)
     # an x between two numbers (4x4, 1920x1080, 3 x 3) is the × operator, spoken below with the language word
     text = number_by_number_re.sub(r'\1 × \2', text)

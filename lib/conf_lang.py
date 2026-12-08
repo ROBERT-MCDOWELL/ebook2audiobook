@@ -793,6 +793,24 @@ language_ordinal_before = {
     "hun": {}, "tur": {}, "fin": {}, "est": {}, "dan": {}, "nob": {}
 }
 
+# ordinals written with a suffix glued to the number (1er, 2e, 3ème, 2nde, 1ᵉʳ) or to a roman number (XIXe, Ier):
+# (suffix, the only number it follows or None for any, spoken form where {ordinal} is num2words to='ordinal').
+# The first fully matching suffix wins, its case ignored after digits (1ER) but not after a roman number (VIE in caps)
+language_ordinal_suffixes = {
+    "fra": [
+        (r"er|ᵉʳ", 1, "premier"),
+        (r"ers|ᵉʳˢ", 1, "premiers"),
+        (r"re|ère|ere|ʳᵉ", 1, "première"),
+        (r"res|ères|eres|ʳᵉˢ", 1, "premières"),
+        (r"d|nd", 2, "second"),
+        (r"de|nde", 2, "seconde"),
+        (r"ds|nds", 2, "seconds"),
+        (r"des|ndes", 2, "secondes"),
+        (r"e|è|ème|eme|éme|ᵉ", None, "{ordinal}"),
+        (r"es|èmes|emes|émes|ᵉˢ", None, "{ordinal}s"),
+    ],
+}
+
 # characters written for a roman number, read as the latin letters inside a numeral only (never in a word):
 # unicode roman numerals (Ⅳ, Ⅻ), fullwidth letters (ＩＶ), cyrillic lookalikes typed on a cyrillic keyboard (ХІІ)
 roman_lookalikes = {
