@@ -138,8 +138,6 @@ number_glue_class = r'[^\W\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]'
 no_space_script_re = re.compile(r'[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Thai}\p{Lao}\p{Myanmar}\p{Khmer}\p{Tibetan}]')
 # number x number, the x glued or spaced (4x4, 1920x1080, 3 x 3), never in a word or a hex number (0x1F)
 number_by_number_re = re.compile(r'(?<![\w.,])(\d+(?:[.,]\d+)?)[ \u00A0]?[xX][ \u00A0]?(\d+(?:[.,]\d+)?)(?![\w.,]?\w)')
-# a range right after an abbreviation (p. 5-7, S. 5–7): abbr2words() reads the plural word
-abbr_range_re = re.compile(r'\d+(?:[-–—]|[ \u00A0][–—][ \u00A0])\d')
 
 # SML escape codepoints are private-use characters: any char >= this value is part of an escaped SML tag run.
 # precomputed once so the hot text-splitting loops avoid the global module lookup (lib/__init__.py re-exports it)
@@ -2870,46 +2868,76 @@ def page2words(text:str, lang:str)->str:
     # the page abbreviation before a number read as the language word (language_number_words page / pages): p. 5 -> page
     # five, pp. 5-7 or p. 5-7 -> pages five to seven, S. 5 -> Seite, pág. 5 -> página, стр. 5 -> страница. Was "p five", or
     # "p" alone when the number ended the sentence (See p. 5.: NonTextFilter dropped the lone 5.). A roman page of the
-    # front matter is read as its number: p. xii -> page twelve, pp. iv-vi -> pages four to six, p. XII -> page twelve
+    # front matter is read as its number: p. xii -> page twelve, pp. iv-vi -> pages four to six, p. XII -> page twelve,
+    # pp. iv, vi and ix -> pages four, six and nine
     number_words = language_number_words.get(lang, {})
     word = number_words.get('page')
     if not word or not number_words.get('page_abbr'):
         return text
     abbrs = [number_words[k] for k in ('pages_abbr', 'page_abbr') if number_words.get(k)]
+    and_words = '&' + ('|' + number_words['and'] if number_words.get('and') else '')
     # all lowercase or all caps, a lone I is the pronoun (p. I think), a lone l, c (50, 100) a letter more than a page
     roman = r'(?:[ivxlc]+|[IVXLC]{2,}|[VX])'
+    range_sep = r'[ \u00A0]?[-–—][ \u00A0]?'
+    list_sep = r'(?:' + range_sep + r'|,[ \u00A0]?|,?[ \u00A0]+(?:' + and_words + r')[ \u00A0]+)'
+    item = r'(?:' + roman + r'|\d+)'
     page_roman_re = re.compile(
-        r'(?<![\p{L}\p{M}\p{N}])((?:' + '|'.join(abbrs) + r')[ \u00A0]?)(' + roman + r')'
-        r'(?:([ \u00A0]?[-–—][ \u00A0]?)(' + roman + r'))?(?![\p{L}\p{M}\p{N}])'
+        r'(?<![\p{L}\p{M}\p{N}])((?:' + '|'.join(abbrs) + r')[ \u00A0]?)(' + item + r'(?:' + list_sep + item + r')*)(?![\p{L}\p{M}\p{N}])'
     )
+    list_sep_re = re.compile(r'(' + list_sep + r')')
+    range_sep_re = re.compile(range_sep)
+    word_after_re = re.compile(r'[ \u00A0]+\p{L}')
 
     def _page_roman(token:str)->int|None:
         return None if token in ('l', 'c') else roman_to_int(token.upper())
 
     def _repl_roman(m:re.Match)->str:
-        first = _page_roman(m.group(2))
-        if first is None:
+        # every roman page of a range or a list (pp. iv–vi, pp. iv, vi and ix): items at even, separators at odd indexes
+        tokens = list_sep_re.split(m.group(2))
+        items = tokens[0::2]
+        spoken = ''
+        count = 0
+        for n, page in enumerate(items):
+            sep = tokens[2 * n - 1] if n else ''
+            value = page if page.isdigit() else _page_roman(page)
+            # a short word may follow the list (pag. xii, vi si trova, s. xii, i dalej, s. xii a v kapitole): a one letter
+            # last item or a two letter one ending in i (vi, ci, li), not after a dash, is a page only before a punctuation
+            # or at the end. ix, iv, xv are no word: pp. iv, vi and ix for details
+            if (
+                value is not None and n and n == len(items) - 1 and page.islower()
+                and (len(page) == 1 or (len(page) == 2 and page.endswith('i')))
+                and not range_sep_re.fullmatch(sep) and word_after_re.match(m.string, m.end())
+            ):
+                value = None
+            if value is None:
+                break
+            spoken += f'{sep}{value}'
+            count = n + 1
+        if all(page.isdigit() for page in items[:count]):
             return m.group(0)
-        if m.group(4) is None:
-            return f'{m.group(1)}{first}'
-        last = _page_roman(m.group(4))
-        return m.group(0) if last is None else f'{m.group(1)}{first}{m.group(3)}{last}'
+        rest = ''.join(tokens[2 * count - 1:]) if count < len(items) else ''
+        return f'{m.group(1)}{spoken}{rest}'
 
     text = page_roman_re.sub(_repl_roman, text)
     singular = [number_words['page_abbr'] + number_abbr_lookahead]
     plural = [number_words['pages_abbr'] + number_abbr_lookahead] if number_words.get('pages_abbr') else []
-    return abbr2words(text, singular, plural, word, number_words.get('pages', word), range_plural=True)
+    # a range or a list closed by and after the singular one reads pages (p. 5-7, p. 12, 15 et 18)
+    plural_after = re.compile(
+        r'\d+(?:[-–—]|[ \u00A0][–—][ \u00A0])\d'
+        r'|\d+(?:,[ \u00A0]?\d+)*,?[ \u00A0]+(?:' + and_words + r')[ \u00A0]+\d'
+    )
+    return abbr2words(text, singular, plural, word, number_words.get('pages', word), plural_after)
 
-def abbr2words(text:str, singular:list[str], plural:list[str], word:str, plural_word:str, range_plural:bool=False)->str:
-    # an abbreviation before a number read as its word, a plural one as plural_word, and with range_plural a singular one
-    # before a range too (p. 5-7 -> pages): numero2words() and page2words(). Not for N° 12-345, an identifier more than a range
+def abbr2words(text:str, singular:list[str], plural:list[str], word:str, plural_word:str, plural_after:re.Pattern|None=None)->str:
+    # an abbreviation before a number read as its word, a plural one as plural_word, and a singular one too before what
+    # plural_after matches (p. 5-7 -> pages): numero2words() and page2words(). Not for N° 12-345, an identifier more than a range
     abbr_re = re.compile(
         r'(?<![\p{L}\p{M}\p{N}])(?:(?P<plural>' + ('|'.join(plural) or r'(?!)') + r')|(?:' + '|'.join(singular) + r'))'
         r'(?![\p{L}\p{M}])(?P<sep>[ \u00A0]*)'
     )
 
     def _repl(m:re.Match)->str:
-        is_plural = m.group('plural') or (range_plural and abbr_range_re.match(m.string, m.end()))
+        is_plural = m.group('plural') or (plural_after is not None and plural_after.match(m.string, m.end()))
         spoken = plural_word if is_plural else word
         # a no-space script word keeps the source spacing (№5の -> ナンバー5の), a spaced one is always spaced (N°5 -> numéro 5).
         # the whole word is looked at: ー (ナンバー) is of the Common script, not Katakana
