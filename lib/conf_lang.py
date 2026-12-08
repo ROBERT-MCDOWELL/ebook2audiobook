@@ -793,22 +793,53 @@ language_ordinal_before = {
     "hun": {}, "tur": {}, "fin": {}, "est": {}, "dan": {}, "nob": {}
 }
 
-# ordinals written with a suffix glued to the number (1er, 2e, 3ème, 2nde, 1ᵉʳ) or to a roman number (XIXe, Ier):
-# (suffix, the only number it follows or None for any, spoken form where {ordinal} is num2words to='ordinal').
-# The first fully matching suffix wins, its case ignored after digits (1ER) but not after a roman number (VIE in caps)
+# ordinals written with a suffix glued to the number (fra 1er, 2e, 1ᵉʳ / spa por 1.º, 1.ª, 2do / ita 1º, 1ª), or to a
+# roman number where "roman" is set (fra XIXe, Ier: in spa ita por Va, Vos, Ia are words). The first entry whose "suffix"
+# fully matches and follows its "only" number wins, its case ignored after digits where "ignore_case" is set (fra 1ER,
+# while ita spa 1A is a class or a section) and never after a roman number (VIE in caps):
+# read as "spoken" ({ordinal}: num2words to='ordinal', the default) once "endings" changed the end of each of its words,
+# i.e. primero -> primera (spa 1.ª), primo -> prima (ita 1ª), vigésimo primeiro -> vigésimos primeiros (por 21.os)
 language_ordinal_suffixes = {
-    "fra": [
-        (r"er|ᵉʳ", 1, "premier"),
-        (r"ers|ᵉʳˢ", 1, "premiers"),
-        (r"re|ère|ere|ʳᵉ", 1, "première"),
-        (r"res|ères|eres|ʳᵉˢ", 1, "premières"),
-        (r"d|nd", 2, "second"),
-        (r"de|nde", 2, "seconde"),
-        (r"ds|nds", 2, "seconds"),
-        (r"des|ndes", 2, "secondes"),
-        (r"e|è|ème|eme|éme|ᵉ", None, "{ordinal}"),
-        (r"es|èmes|emes|émes|ᵉˢ", None, "{ordinal}s"),
-    ],
+    "fra": {
+        "roman": True,
+        "ignore_case": True,
+        "suffixes": [
+            {"suffix": r"er|ᵉʳ", "only": 1, "spoken": "premier"},
+            {"suffix": r"ers|ᵉʳˢ", "only": 1, "spoken": "premiers"},
+            {"suffix": r"re|ère|ere|ʳᵉ", "only": 1, "spoken": "première"},
+            {"suffix": r"res|ères|eres|ʳᵉˢ", "only": 1, "spoken": "premières"},
+            {"suffix": r"d|nd", "only": 2, "spoken": "second"},
+            {"suffix": r"de|nde", "only": 2, "spoken": "seconde"},
+            {"suffix": r"ds|nds", "only": 2, "spoken": "seconds"},
+            {"suffix": r"des|ndes", "only": 2, "spoken": "secondes"},
+            {"suffix": r"e|è|ème|eme|éme|ᵉ"},
+            {"suffix": r"es|èmes|emes|émes|ᵉˢ", "spoken": "{ordinal}s"}
+        ]
+    },
+    "spa": {
+        "suffixes": [
+            # 1.º, 1º, 1o, 2do, 3ro, 4to, 7mo, 8vo, 9no / 1.ª, 2da, 3ra / 1.os / 1.as / 1.er, 3er (primer, tercer)
+            {"suffix": r"\.?(?:º|ᵒ|[rdtmvn]?o)"},
+            {"suffix": r"\.?(?:ª|ᵃ|[rdtmvn]?a)", "endings": {"o": "a"}},
+            {"suffix": r"\.?(?:ºs|[rdtmvn]?os)", "endings": {"o": "os"}},
+            {"suffix": r"\.?(?:ªs|[rdtmvn]?as)", "endings": {"o": "as"}},
+            {"suffix": r"\.?er", "endings": {"primero": "primer", "tercero": "tercer"}}
+        ]
+    },
+    "ita": {
+        "suffixes": [
+            {"suffix": r"º|ᵒ|o"},
+            {"suffix": r"ª|ᵃ|a", "endings": {"o": "a"}}
+        ]
+    },
+    "por": {
+        "suffixes": [
+            {"suffix": r"\.?(?:º|ᵒ|o)"},
+            {"suffix": r"\.?(?:ª|ᵃ|a)", "endings": {"o": "a"}},
+            {"suffix": r"\.?(?:ºs|os)", "endings": {"o": "os"}},
+            {"suffix": r"\.?(?:ªs|as)", "endings": {"o": "as"}}
+        ]
+    }
 }
 
 # characters written for a roman number, read as the latin letters inside a numeral only (never in a word):

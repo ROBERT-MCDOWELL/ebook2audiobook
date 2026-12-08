@@ -54,10 +54,11 @@ class NonTextFilter:
     )
 
     _SENT_TERMINATORS = ''.join(re.escape(c) for c in punctuation_split_hard_set)
-    # never between two digits: 3.5, 1.2.3 or 12.03.2024 were cut into fragments, the short ones dropped (2.718 -> 2.)
+    # never between a digit and a digit, an ordinal indicator or a lowercase letter: 3.5, 1.2.3 or 12.03.2024 were cut into
+    # fragments, the short ones dropped (2.718 -> 2.), and 1.º, 1.ª, 1.er, 1.os into "1. º"
     _SENT_SPLIT = re.compile(
         rf'(?<=[{_SENT_TERMINATORS}])\s+'
-        rf'|(?<=[{_SENT_TERMINATORS}])(?!(?<=\d[{_SENT_TERMINATORS}])\d)(?=\S)'
+        rf'|(?<=[{_SENT_TERMINATORS}])(?!(?<=\d[{_SENT_TERMINATORS}])[\dºª\p{{Ll}}])(?=\S)'
     )
 
     _TEXT_PUNCT = frozenset(
