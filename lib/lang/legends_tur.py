@@ -528,6 +528,7 @@ legends = {
     'msg_dev_stable_switch': '{tag} için artık kararlı derleme yayınlandı: {pkgs}. Gece derlemesi değiştiriliyor…',
     'msg_dev_stable_docker': 'Bu görüntü, {tag} için bir gece derlemesi çalıştırıyor ve artık kararlı olan şu şekilde yayınlandı: {pkgs}. Güncellenmiş görüntüyü çekin veya elde etmek için yeniden oluşturun.',
     'msg_reinstalling_incomplete': 'Eksik dosyaları olan paketler yeniden yükleniyor: {pkgs}',
+    'msg_torch_family_mismatch': '{pkg} {version} {req} gerektiriyor ancak yüklü torch {torch}: PyTorch yeniden yükleniyor',
     'msg_reinstalling_torchcodec': 'torchcodec {installed} yüklü, {tag} artık {version} kullanıyor: Yalnızca torchcodec yeniden yükleniyor, torch olduğu gibi kalıyor…',
     'msg_torchcodec_reinstall_failed': 'torchcodec {version} yüklenemedi ({e}): torchcodec {installed} korunuyor, bir sonraki başlatmada yeniden denenir.',
     'msg_incomplete_after_reinstall': 'UYARI: {pkg} {version} paketinde yeni bir indirmeden sonra da eksik dosyalar var: {files}. Bu bilgisayardaki bir şey dosyaları yazılırken siliyor, çoğunlukla bir antivirüs: onları karantinasından geri yükleyin ya da içinde {path} ve {cache} konumlarına izin verin, ardından ebook2audiobook uygulamasını yeniden başlatın.',

@@ -528,6 +528,7 @@ legends = {
     'msg_dev_stable_switch': '现已发布{tag}的稳定版本：{pkgs}。正在替换夜间版本……',
     'msg_dev_stable_docker': '此镜像运行{tag}的夜间版本，稳定版本现已发布：{pkgs}。拉取更新后的镜像或重新构建镜像以获取它。',
     'msg_reinstalling_incomplete': '正在重新安装缺少文件的软件包：{pkgs}',
+    'msg_torch_family_mismatch': '{pkg} {version} 需要 {req}，但已安装的 torch 是 {torch}：正在重新安装 PyTorch',
     'msg_reinstalling_torchcodec': 'torchcodec {installed}已安装，{tag}现在使用{version}：仅重新安装torchcodec，torch保持原样……',
     'msg_torchcodec_reinstall_failed': '无法安装 torchcodec {version} ({e})：保留 torchcodec {installed}，下次启动时将重试。',
     'msg_incomplete_after_reinstall': '警告：重新下载后 {pkg} {version} 仍缺少文件：{files}。此计算机上的某个程序（通常是杀毒软件）在写入时删除了它们：请从其隔离区恢复这些文件，或在其中允许 {path} 和 {cache}，然后重新启动 ebook2audiobook。',

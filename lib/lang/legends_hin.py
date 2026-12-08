@@ -528,6 +528,7 @@ legends = {
     'msg_dev_stable_switch': '{tag} के लिए अब स्टेबल बिल्ड पब्लिश किया गया: {pkgs}। नाइटली बिल्ड को रिप्लेस किया जा रहा है…',
     'msg_dev_stable_docker': 'यह इमेज {tag} के लिए एक नाइटली बिल्ड चलाती है और अब इसका स्टेबल बिल्ड पब्लिश कर दिया गया है: {pkgs}। अपडेट की गई इमेज पुल करें या उसे पाने के लिए उसे फिर से बिल्ड करें।',
     'msg_reinstalling_incomplete': 'जिन पैकेज में फ़ाइलें मौजूद नहीं हैं, उन्हें फिर से इंस्टॉल करना: {pkgs}',
+    'msg_torch_family_mismatch': '{pkg} {version} को {req} चाहिए, लेकिन torch {torch} इंस्टॉल है: PyTorch फिर से इंस्टॉल किया जा रहा है',
     'msg_reinstalling_torchcodec': 'torchcodec {installed} इंस्टॉल किया गया है, {tag} अब {version} का इस्तेमाल करता है: सिर्फ़ torchcodec को फिर से इंस्टॉल किया जा रहा है, torch जैसा है वैसा ही रहेगा…',
     'msg_torchcodec_reinstall_failed': 'torchcodec {version} इंस्टॉल नहीं किया जा सका ({e}): torchcodec {installed} को बनाए रखा जा रहा है, अगली बार शुरू करने पर फिर से कोशिश की जाएगी।',
     'msg_incomplete_after_reinstall': 'चेतावनी: नए सिरे से डाउनलोड के बाद भी {pkg} {version} की फ़ाइलें गायब हैं: {files}। इस कंप्यूटर पर कोई चीज़ इन्हें लिखे जाते ही हटा देती है, अक्सर एक एंटीवायरस: इन्हें उसके क्वारंटीन से बहाल करें या उसमें {path} और {cache} को अनुमति दें, फिर ebook2audiobook दोबारा शुरू करें।',
