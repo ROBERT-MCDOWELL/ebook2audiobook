@@ -2571,7 +2571,7 @@ language_mapping = {
     "tdj": {"name": "Tajio", "native_name": "Tajio", "max_chars": 182, "script": "latin"},
     "tbc": {"name": "Takia", "native_name": "Takia", "max_chars": 182, "script": "latin"},
     "tlj": {"name": "Talinga-Bwisi", "native_name": "Talinga-Bwisi", "max_chars": 182, "script": "latin"},
-    "tly": {"name": "Talysh", "native_name": "Толыши", "max_chars": 142, "script": "latin"},
+    "tly": {"name": "Talysh", "native_name": "Tolışi", "max_chars": 142, "script": "latin"},
     "ttq-script_tifinagh": {"name": "Tamajaq, Tawallammat", "native_name": "ⵜⴰⵎⴰⵌⴰⵇ", "max_chars": 182, "script": "tifinagh"},
     "taj": {"name": "Tamang, Eastern", "native_name": "तामाङ", "max_chars": 142, "script": "devanagari"},
     "taq": {"name": "Tamasheq", "native_name": "ⵜⴰⵎⴰⵛⵍⵈⵜ", "max_chars": 142, "script": "latin"},
