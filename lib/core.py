@@ -138,6 +138,8 @@ number_glue_class = r'[^\W\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]'
 no_space_script_re = re.compile(r'[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Thai}\p{Lao}\p{Myanmar}\p{Khmer}\p{Tibetan}]')
 # number x number, the x glued or spaced (4x4, 1920x1080, 3 x 3), never in a word or a hex number (0x1F)
 number_by_number_re = re.compile(r'(?<![\w.,])(\d+(?:[.,]\d+)?)[ \u00A0]?[xX][ \u00A0]?(\d+(?:[.,]\d+)?)(?![\w.,]?\w)')
+# a range right after an abbreviation (p. 5-7, S. 5–7): abbr2words() reads the plural word
+abbr_range_re = re.compile(r'\d+(?:[-–—]|[ \u00A0][–—][ \u00A0])\d')
 
 # SML escape codepoints are private-use characters: any char >= this value is part of an escaped SML tag run.
 # precomputed once so the hot text-splitting loops avoid the global module lookup (lib/__init__.py re-exports it)
@@ -2264,6 +2266,8 @@ def numbers2words(text:str, lang:str, lang_iso1:str, tts_engine:str, is_num2word
 
     # the number abbreviation before anything reads its ° as degrees or its º as an ordinal: N° 5 -> numero 5
     text = numero2words(text, lang)
+    # the page abbreviation (p. 5, pp. 5-7) before range2words(), which reads the range of pages
+    text = page2words(text, lang)
     # ranges, currencies and percents first so years conversion does not eat 1990-2000, $1500 or 15%
     text = range2words(text, lang)
     text = currency2words(text, lang, lang_iso1, is_num2words_compat)
@@ -2860,19 +2864,36 @@ def numero2words(text:str, lang:str)->str:
         return re.sub(r'№+[ \u00A0]*', '', text)
     singular = [r'№', r'[Nn]\.?[°º]'] + ([number_words['number_abbr']] if number_words.get('number_abbr') else [])
     plural = [r'№№', r'[Nn]\.?[°º]s', r'[Nn]\.os'] + ([number_words['numbers_abbr']] if number_words.get('numbers_abbr') else [])
-    numero_re = re.compile(
-        r'(?<![\p{L}\p{M}\p{N}])(?:(' + '|'.join(plural) + r')|(?:' + '|'.join(singular) + r'))(?![\p{L}\p{M}])([ \u00A0]*)'
+    return abbr2words(text, singular, plural, word, number_words.get('numbers', word))
+
+def page2words(text:str, lang:str)->str:
+    # the page abbreviation before a number read as the language word (language_number_words page / pages): p. 5 -> page
+    # five, pp. 5-7 or p. 5-7 -> pages five to seven, S. 5 -> Seite, pág. 5 -> página, стр. 5 -> страница. Was "p five", or
+    # "p" alone when the number ended the sentence (See p. 5.: NonTextFilter dropped the lone 5.)
+    number_words = language_number_words.get(lang, {})
+    word = number_words.get('page')
+    if not word or not number_words.get('page_abbr'):
+        return text
+    plural = [number_words['pages_abbr']] if number_words.get('pages_abbr') else []
+    return abbr2words(text, [number_words['page_abbr']], plural, word, number_words.get('pages', word), range_plural=True)
+
+def abbr2words(text:str, singular:list[str], plural:list[str], word:str, plural_word:str, range_plural:bool=False)->str:
+    # an abbreviation before a number read as its word, a plural one as plural_word, and with range_plural a singular one
+    # before a range too (p. 5-7 -> pages): numero2words() and page2words(). Not for N° 12-345, an identifier more than a range
+    abbr_re = re.compile(
+        r'(?<![\p{L}\p{M}\p{N}])(?:(?P<plural>' + ('|'.join(plural) or r'(?!)') + r')|(?:' + '|'.join(singular) + r'))'
+        r'(?![\p{L}\p{M}])(?P<sep>[ \u00A0]*)'
     )
-    plural_word = number_words.get('numbers', word)
 
     def _repl(m:re.Match)->str:
-        spoken = plural_word if m.group(1) else word
+        is_plural = m.group('plural') or (range_plural and abbr_range_re.match(m.string, m.end()))
+        spoken = plural_word if is_plural else word
         # a no-space script word keeps the source spacing (№5の -> ナンバー5の), a spaced one is always spaced (N°5 -> numéro 5).
         # the whole word is looked at: ー (ナンバー) is of the Common script, not Katakana
-        sep = ' ' if m.group(2) or not no_space_script_re.search(spoken) else ''
+        sep = ' ' if m.group('sep') or not no_space_script_re.search(spoken) else ''
         return f'{spoken}{sep}'
 
-    return numero_re.sub(_repl, text)
+    return abbr_re.sub(_repl, text)
 
 def range2words(text:str, lang:str)->str:
     # numeric ranges 1990-2000, 10–20 or 5—7 are read with the language word (1990 to 2000, 10 bis 20…)

@@ -135,7 +135,7 @@ class NonTextFilter:
         aggressive  : also strip bare equations like 'x = y + 3'
         sml_pattern : compiled re.Pattern matching SML tags to preserve
         lang        : ISO-639-3 code, used for no-space-script handling and
-                      the number abbreviations (see _split_sentences()).
+                      the number and page abbreviations (see _split_sentences()).
                       Math symbol preservation is global (see _MATH_KEEP).
         '''
         self.alpha_ratio = alpha_ratio
@@ -144,11 +144,15 @@ class NonTextFilter:
         self.sml_pattern = sml_pattern
         self.lang        = lang
         self._no_space   = lang in self._NO_SPACE_LANGS if lang else None
+        # the abbreviations read before a number by numero2words and page2words (No. 5, Nr. 6, p. 5, S. 7)
         number_words = language_number_words.get(lang, {}) if lang else {}
-        number_abbrs = [number_words[k] for k in ('number_abbr', 'numbers_abbr') if number_words.get(k)]
+        number_abbrs = [
+            number_words[f'{k}_abbr'] for kind in ('number', 'page') if number_words.get(kind)
+            for k in (kind, f'{kind}s') if number_words.get(f'{k}_abbr')
+        ]
         self._number_abbr_re = (
             re.compile(r'(?<![\p{L}\p{M}\p{N}])(?:' + '|'.join(number_abbrs) + r')')
-            if number_words.get('number') and number_abbrs else None
+            if number_abbrs else None
         )
 
     def filter(self, text:str)->str:
@@ -258,8 +262,8 @@ class NonTextFilter:
         return hits / len(sample) > 0.5
 
     def _split_sentences(self, text:str)->list:
-        # a number abbreviation never ends a sentence (Nr. 6., No. 5., the Nos. 3–4.): its number, cut off alone,
-        # was dropped as a lone digit and numero2words read "Nr." without it
+        # a number or page abbreviation never ends a sentence (Nr. 6., No. 5., the Nos. 3–4., See p. 5.): its number,
+        # cut off alone, was dropped as a lone digit and numero2words or page2words read "Nr." or "p." without it
         if self._number_abbr_re is None:
             return self._SENT_SPLIT.split(text)
         abbr_ends = {m.end() for m in self._number_abbr_re.finditer(text)}
