@@ -3808,7 +3808,7 @@ def _normalize_text_tables(lang:str)->tuple:
     # Replace ok by 'Okay'
     ok_pattern = re.compile(r'\bok\b', flags=re.IGNORECASE)
     # a soft punctuation against a hard one is dropped, the hard one ends the sentence: (with Bob). switched to "Bob,."
-    # was read "Bob, .", (He left.) Then "left., Then". Combining marks of the soft list (Lao ໌ ໍ) are letters, never dropped
+    # was read "Bob, .", (He left.) Then "left., Then". Combining marks are letters, never dropped
     hard_class = '[' + ''.join(map(re.escape, punctuation_split_hard_set)) + ']'
     soft_class = '[' + ''.join(map(re.escape, (c for c in punctuation_split_soft_set if not unicodedata.category(c).startswith('M')))) + ']'
     soft_hard_pattern = re.compile(r'(?:\s*' + soft_class + r')+\s*(?=' + hard_class + r')|(?<=' + hard_class + r')(?:\s*' + soft_class + r')+')

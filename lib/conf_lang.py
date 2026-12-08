@@ -193,8 +193,6 @@ punctuation_list = [
     "།", "༎",
     # Punctuation used in Khmer
     '។', '៕',
-    # Punctuation used in Lao
-    '໌', 'ໍ',
     # Miscellaneous punctuation (pause-inducing, used globally)
     '—', '‽'
 ]
@@ -233,9 +231,7 @@ punctuation_split_soft = [
     # Hebrew
     '״',
     # Tibetan
-    '༎',
-    # Lao
-    '໌', 'ໍ'
+    '༎'
 ]
 punctuation_split_soft_set = set(punctuation_split_soft)
 
