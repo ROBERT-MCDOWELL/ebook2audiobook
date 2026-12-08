@@ -170,7 +170,7 @@ tts_engines_with_custom_model = (TTS_ENGINES['PIPER'], TTS_ENGINES['XTTS'], TTS_
 # engine, plus the GGUF weights of each engine's fine_tuned preset (presets/audiocpp_presets.py), driven by
 # workers/audiocpp_worker.py. No torch, no venv (as ZONOS2).
 # Release pinned for the official packages: asset names carry the tag and releases/latest points at side releases
-audiocpp_version = '0.9.7'
+audiocpp_version = '0.9.8'
 audiocpp_release = f'https://github.com/0xShug0/audio.cpp/releases/download/v{audiocpp_version}/audio-v{audiocpp_version}'
 audiocpp_packages = {
     # sm_min (CUDA builds, here and in the zonos2 / zonos3 "packages"): the oldest NVIDIA GPU the build has kernels for,
@@ -185,7 +185,8 @@ audiocpp_packages = {
     "windows-x64-cpu-acpp": {"urls": [f"{audiocpp_release}-bin-windows-x64-cpu-portable.zip"], "gpu": False},
     "macos-arm64-acpp": {"urls": [f"{audiocpp_release}-bin-macos-arm64-metal.tar.gz"], "gpu": True, "backend": "metal", "macos_min": "13.3"},
     "macos-arm64-cpu-acpp": {"urls": [f"{audiocpp_release}-bin-macos-arm64-metal.tar.gz"], "gpu": False, "macos_min": "13.3"},
-    "macos-x86_64-acpp": {"urls": [f"{audiocpp_release}-bin-macos-x64-metal.tar.gz"], "gpu": False, "macos_min": "13.3"},
+    # macOS x64: no Metal (GitHub's Intel runners have no GPU), named -cpu since v0.9.8
+    "macos-x86_64-acpp": {"urls": [f"{audiocpp_release}-bin-macos-x64-cpu.tar.gz"], "gpu": False, "macos_min": "13.3"},
     "linux-x64-cuda13": {"urls": ["https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/audiocpp/audiocpp-server-linux-x64-cuda13.tar.gz"], "gpu": True, "backend": "cuda", "sm_min": 75},
     "linux-x64-cuda12": {"urls": ["https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/audiocpp/audiocpp-server-linux-x64-cuda12.tar.gz"], "gpu": True, "backend": "cuda"},
     "linux-x64-vulkan": {"urls": ["https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/audiocpp/audiocpp-server-linux-x64-vulkan.tar.gz"], "gpu": True, "backend": "vulkan", "cpu_flags": ["avx2", "fma", "f16c"]},
@@ -1206,7 +1207,8 @@ default_engine_settings = {
 # given as "env" (Kokoro: AUDIOCPP_ESPEAK_LIBRARY / AUDIOCPP_ESPEAK_DATA) or "session" (its <family>.espeak_library_path /
 # <family>.espeak_data_path session options);
 # devices: the e2a devices it runs on (native_devices when absent); min_version: the oldest audio.cpp release with the
-# family (audiocpp_packages "version");
+# family (audiocpp_packages "version"); min_version_by_language: a newer one for some of its languages only, so the
+# others still run on older packages (e2a's own builds);
 # samplerate: initial value only, the first reply sets the real one; rating: estimates from the model sizes
 audiocpp_families = {
     TTS_ENGINES['BREEZE_TTS']: {"family": "breeze_tts", "languages": {"zho": "zh", "eng": "en"}, "clone": True, "ref_text": "required", "ref_fallback": {}, "samplerate": 24000, "rating": {"VRAM": 4, "CPU": 2, "RAM": 6, "Realism": 4}},
@@ -1237,10 +1239,10 @@ audiocpp_families = {
     TTS_ENGINES['KALE_TTS']: {"family": "kale_tts", "languages": {"eng": "en-us"}, "clone": False, "voice_ids": {"*": "kenzie"}, "espeak": "session", "devices": [devices['CPU']['proc'], devices['MPS']['proc']], "min_version": "0.9.7", "samplerate": 24000, "rating": {"VRAM": 1, "CPU": 5, "RAM": 1, "Realism": 3}},
     # KittenTTS Mini (82M, iSTFTNet) on audio.cpp's kitten_tts family (its kitten_tts2 family is the 1.7B KittenTTS 2 of the
     # kitten_tts engine, in its own venv here). internal: TTS2 Mini, in each language
-    # its GGUF's default voice (no voice_id sent); mini_0_8: Mini 0.8, English only (expr-voice-5-m). Left out: Japanese, read
-    # only from phonemes of an external G2P, and French, for which v0.9.7 selects the eSpeak-ng voice "fr-fr" by name, which
-    # stock eSpeak-ng (voice file roa/fr) does not have ("no voice matching 'fr-fr'"; its Kokoro code maps it to "fr")
-    TTS_ENGINES['KITTEN_TTS2']: {"family": "kitten_tts", "languages": {"eng": "en", "deu": "de", "spa": "es", "ita": "it", "por": "pt", "rus": "ru", "hin": "hi", "dan": "da", "fin": "fi", "kor": "ko", "nld": "nl", "swe": "sv", "swh": "sw", "tur": "tr"}, "clone": False, "espeak": "session", "min_version": "0.9.7", "samplerate": 24000, "rating": {"VRAM": 1, "CPU": 3, "RAM": 2, "Realism": 3}},
+    # its GGUF's default voice (no voice_id sent); mini_0_8: Mini 0.8, English only (expr-voice-5-m). French from v0.9.8 only:
+    # v0.9.7 selects the eSpeak-ng voice "fr-fr" by name, which stock eSpeak-ng (voice file roa/fr) does not have
+    # (0xShug0/audio.cpp#1481). Left out: Japanese, read only from phonemes of an external G2P
+    TTS_ENGINES['KITTEN_TTS2']: {"family": "kitten_tts", "languages": {"eng": "en", "deu": "de", "spa": "es", "ita": "it", "por": "pt", "rus": "ru", "hin": "hi", "fra": "fr", "dan": "da", "fin": "fi", "kor": "ko", "nld": "nl", "swe": "sv", "swh": "sw", "tur": "tr"}, "clone": False, "espeak": "session", "min_version": "0.9.7", "min_version_by_language": {"fra": "0.9.8"}, "samplerate": 24000, "rating": {"VRAM": 1, "CPU": 3, "RAM": 2, "Realism": 3}},
     # the voice prefix decides the language; Japanese needs UniDic, missing from the release GGUF
     TTS_ENGINES['KOKORO_TTS']: {"family": "kokoro_tts", "languages": {"eng": "en-us", "spa": "es", "fra": "fr-fr", "hin": "hi", "ita": "it", "por": "pt-br", "zho": "zh"}, "clone": False, "voice_ids": {"eng": "af_heart", "spa": "ef_dora", "fra": "ff_siwis", "hin": "hf_alpha", "ita": "if_sara", "por": "pf_dora", "zho": "zf_xiaobei"}, "espeak": "env", "samplerate": 24000, "rating": {"VRAM": 1, "CPU": 5, "RAM": 2, "Realism": 4}},
     # the model reads the language from the text; "default" is a German voice, english_female a British one
@@ -1270,7 +1272,7 @@ audiocpp_families = {
 }
 audiocpp_engines = list(audiocpp_families)
 for _acpp_engine, _acpp_cfg in audiocpp_families.items():
-    _acpp_cfg = {"language_option": False, "voice_ids": {}, "ref_text": None, "ref_fallback": {}, "ref_min": 3.2, "ref_max": 10.0, "load": {}, "session": {}, "request": {}, "load_by_language": {}, "speaker_label": False, "espeak": False, "devices": native_devices, "min_version": "0.0", **_acpp_cfg}
+    _acpp_cfg = {"language_option": False, "voice_ids": {}, "ref_text": None, "ref_fallback": {}, "ref_min": 3.2, "ref_max": 10.0, "load": {}, "session": {}, "request": {}, "load_by_language": {}, "speaker_label": False, "espeak": False, "devices": native_devices, "min_version": "0.0", "min_version_by_language": {}, **_acpp_cfg}
     audiocpp_families[_acpp_engine] = _acpp_cfg
     default_engine_settings[_acpp_engine] = {
         "devices": _acpp_cfg['devices'],

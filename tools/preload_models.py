@@ -413,7 +413,7 @@ if 'audiocpp_server' in selected:
         vc_spec.loader.exec_module(vc_module)
         # every package version an engine asks for (min_version): the newest families may need another package
         from lib.conf_models import audiocpp_families
-        min_versions = sorted({cfg['min_version'] for cfg in audiocpp_families.values()} | {cfg.get('min_version', '0.0') for cfg in TTS_VOICE_CONVERSION.values()} | {default_voice_isolator_model['min_version']}, key=vc_module.VoiceConversion.version)
+        min_versions = sorted({cfg['min_version'] for cfg in audiocpp_families.values()} | {version for cfg in audiocpp_families.values() for version in cfg['min_version_by_language'].values()} | {cfg.get('min_version', '0.0') for cfg in TTS_VOICE_CONVERSION.values()} | {default_voice_isolator_model['min_version']}, key=vc_module.VoiceConversion.version)
         acpp_packages = []
         for device in (conf.devices['CPU']['proc'], conf.devices['CUDA']['proc'], conf.devices['VULKAN']['proc']):
             for min_version in min_versions:

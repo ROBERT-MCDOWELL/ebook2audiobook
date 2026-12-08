@@ -84,8 +84,8 @@ class AudioCpp(TTSUtils):
             if self.knnvc:
                 self.vc_model = default_vc_model_cpu.rsplit('/', 1)[-1]
             # --- the audiocpp_server package for this machine (VoiceConversion: shared with the VC stage of the built-in voice engines),
-            # holding this family and, for a built-in voice engine, the VC model's ---
-            min_version = max(self.family_cfg['min_version'], self.vc_cfg.get('min_version', '0.0') if vc_files else '0.0', key=VoiceConversion.version)
+            # holding this family (in this language) and, for a built-in voice engine, the VC model's ---
+            min_version = max(self.family_cfg['min_version'], self.family_cfg['min_version_by_language'].get(self.language, '0.0'), self.vc_cfg.get('min_version', '0.0') if vc_files else '0.0', key=VoiceConversion.version)
             attempts, gpu_wanted = VoiceConversion.packages(self.session['device'], tts_engine, min_version=min_version)
             msg = legends['msg_zonos2_models'].format(engine=tts_engine, files=', '.join(os.path.basename(f) for f in model_files + asr_files + vc_files))
             print(msg)
