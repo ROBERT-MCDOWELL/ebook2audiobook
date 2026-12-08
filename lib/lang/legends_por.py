@@ -528,6 +528,7 @@ legends = {
     'msg_dev_stable_switch': 'Build estável agora publicada para {tag}: {pkgs}. Substituindo a build noturna…',
     'msg_dev_stable_docker': 'Esta imagem executa uma compilação noturna para {tag}, e a versão estável agora está publicada: {pkgs}. Faça o pull da imagem atualizada ou reconstrua-a para obtê-la.',
     'msg_reinstalling_incomplete': 'Reinstalando pacotes com arquivos ausentes: {pkgs}',
+    'msg_torch_family_mismatch': '{pkg} {version} requer {req}, mas o torch {torch} está instalado: reinstalando o PyTorch',
     'msg_reinstalling_torchcodec': 'O torchcodec {installed} está instalado, o {tag} agora usa o {version}: reinstalando apenas o torchcodec, o torch permanece como está…',
     'msg_torchcodec_reinstall_failed': 'Não foi possível instalar o torchcodec {version} ({e}): mantendo o torchcodec {installed}, a próxima inicialização tentará novamente.',
     'msg_incomplete_after_reinstall': 'AVISO: ainda faltam arquivos em {pkg} {version} após um novo download: {files}. Algo neste computador os exclui à medida que são gravados, geralmente um antivírus: restaure-os da quarentena dele ou permita {path} e {cache} nele e, em seguida, inicie o ebook2audiobook novamente.',

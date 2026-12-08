@@ -528,6 +528,7 @@ legends = {
     'msg_dev_stable_switch': 'Build stabil saiki wis diterbitake kanggo {tag}: {pkgs}. Ngganti build saben wengi...',
     'msg_dev_stable_docker': 'Gambar iki mbukak build wengi kanggo {tag}, lan sing stabil saiki wis diterbitake: {pkgs}. Tarik gambar sing wis dianyari utawa gawe maneh kanggo njaluk.',
     'msg_reinstalling_incomplete': 'Nginstal maneh paket kanthi file sing ilang: {pkgs}',
+    'msg_torch_family_mismatch': '{pkg} {version} mbutuhake {req} nanging sing kapasang torch {torch}: nginstal maneh PyTorch',
     'msg_reinstalling_torchcodec': 'torchcodec {installed} wis diinstal, {tag} saiki nggunakake {version}: mung nginstal maneh torchcodec, torch tetep kaya ngono…',
     'msg_torchcodec_reinstall_failed': 'torchcodec {version} ora bisa diinstal ({e}): tetep torchcodec {installed}, bakal nyoba maneh nalika diwiwiti sabanjure.',
     'msg_incomplete_after_reinstall': 'PÈNGET: {pkg} {version} isih kélangan file sawisé diundhuh anyar: {files}. Ana sing ing komputer iki mbusak file kasebut nalika lagi ditulis, biasané antivirus: balèkaké saka karantinané utawa idinaké {path} lan {cache} ing kono, banjur wiwiti ebook2audiobook maneh.',
