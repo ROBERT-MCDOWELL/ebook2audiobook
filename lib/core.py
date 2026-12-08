@@ -3018,11 +3018,25 @@ def ordinal2words(text:str, lang:str, lang_iso1:str, is_num2words_compat:bool)->
                     return m.group(0)
                 if entry.get('endings'):
                     ordinal = ' '.join(get_suffixed_words(word, entry['endings']) for word in ordinal.split())
+                elif entry.get('apocope'):
+                    ordinal = _apocopated(ordinal, m.string, m.end())
                 return entry.get('spoken', '{ordinal}').format(ordinal=ordinal)
         return m.group(0)
 
+    def _apocopated(ordinal:str, string:str, end:int)->str:
+        # spa el 1.º piso, el 3° día -> el primer piso, el tercer día: a masculine singular ordinal before a word not in
+        # "not_before" nor a month (el 1.º de mayo, el 1.º y el 2.º, el 1.º fue Juan, llegó 1.º.)
+        apocope = ordinals.get('apocope')
+        following = next_word_re.match(string, end) if apocope else None
+        if following is None or following.group(1).lower() in apocope_not_before:
+            return ordinal
+        words = ordinal.split()
+        words[-1] = get_suffixed_words(words[-1], apocope['endings'])
+        return ' '.join(words)
+
     def _repl_degree(m:re.Match)->str:
-        # ita 1° maggio, il 2° piano: the degree sign typed for º, an ordinal only before a month or after an article
+        # ita 1° maggio, il 2° piano / spa 1° de mayo, el 2° piso / por 1° de maio, o 2° lugar: the degree sign typed for º,
+        # an ordinal only before a month or after an article
         article, sep, n = m.group(1), m.group(2) or '', int(m.group(3))
         if article is None and not degree_month_re.match(m.string, m.end()):
             return m.group(0)
@@ -3033,10 +3047,15 @@ def ordinal2words(text:str, lang:str, lang_iso1:str, is_num2words_compat:bool)->
         endings = degree['articles'].get(article.lower().replace('’', "'")) if article else None
         if endings:
             ordinal = ' '.join(get_suffixed_words(word, endings) for word in ordinal.split())
+        elif article:
+            # a masculine article: el 1° piso -> el primer piso. With no article it is a date (1° de mayo), never cut
+            ordinal = _apocopated(ordinal, m.string, m.end())
         return f"{article or ''}{sep}{ordinal}"
 
+    degree = ordinals.get('degree') or {}
+    next_word_re = re.compile(r'[ \u00A0]+([\p{L}\p{M}]+)')
+    apocope_not_before = set(ordinals.get('apocope', {}).get('not_before', [])) | set(degree.get('months', []))
     text = ordinal_re.sub(_repl, text)
-    degree = ordinals.get('degree')
     if degree and '°' in text:
         articles = '|'.join(re.escape(a).replace("'", "['’]") for a in sorted(degree['articles'], key=len, reverse=True))
         degree_re = re.compile(
@@ -3044,7 +3063,8 @@ def ordinal2words(text:str, lang:str, lang_iso1:str, is_num2words_compat:bool)->
             r'(?<![\d.,\-−+±])(\d+)°(?!\s?(?:[CFK]\b|celsius|fahrenheit|kelvin))',
             re.IGNORECASE
         )
-        degree_month_re = re.compile(r'\s+(?:' + '|'.join(degree['months']) + r')\b', re.IGNORECASE)
+        month_of = r'(?:' + re.escape(degree['of']) + r'\s+)?' if degree.get('of') else ''
+        degree_month_re = re.compile(r'\s+' + month_of + r'(?:' + '|'.join(degree['months']) + r')\b', re.IGNORECASE)
         text = degree_re.sub(_repl_degree, text)
     return text
 

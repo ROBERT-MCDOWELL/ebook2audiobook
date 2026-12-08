@@ -798,7 +798,13 @@ language_ordinal_before = {
 # fully matches and follows its "only" number wins, its case ignored after digits where "ignore_case" is set (fra 1ER,
 # while ita spa 1A is a class or a section) and never after a roman number (VIE in caps):
 # read as "spoken" ({ordinal}: num2words to='ordinal', the default) once "endings" changed the end of each of its words,
-# i.e. primero -> primera (spa 1.ª), primo -> prima (ita 1ª), vigésimo primeiro -> vigésimos primeiros (por 21.os)
+# i.e. primero -> primera (spa 1.ª), primo -> prima (ita 1ª), vigésimo primeiro -> vigésimos primeiros (por 21.os).
+# "degree": the degree sign typed for º, an ordinal only before a month (1° maggio, 1° de mayo: "of" may come between)
+# or right after a singular article, articulated preposition or possessive listed in "articles" whose endings give its
+# gender (il 2° piano, la 1° volta -> la prima volta). Anything else stays degrees: 30° all'ombra, un angulo de 90°,
+# i 40° di febbre (a plural article), aquecer a 180° (por "a" is also "at"), 20°C, 37,5°, -5°.
+# "apocope": a masculine singular ordinal ("apocope" entries, masculine articles) followed by a word not in
+# "not_before" nor a month takes "endings": spa el 1.º piso -> el primer piso, el 1° de mayo -> el primero de mayo
 language_ordinal_suffixes = {
     "fra": {
         "roman": True,
@@ -817,9 +823,27 @@ language_ordinal_suffixes = {
         ]
     },
     "spa": {
+        "degree": {
+            "of": "de",
+            "months": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "setiembre", "octubre", "noviembre", "diciembre"],
+            # mi, tu, su tell no gender (su 1° vez, su 1° año): left out
+            "articles": {
+                **dict.fromkeys(["el", "un", "del", "al", "este", "ese", "aquel", "nuestro", "vuestro"], {}),
+                **dict.fromkeys(["la", "una", "esta", "esa", "aquella", "nuestra", "vuestra"], {"o": "a"})
+            }
+        },
+        "apocope": {
+            "endings": {"primero": "primer", "tercero": "tercer"},
+            "not_before": [
+                "de", "del", "y", "e", "o", "u", "ni", "que", "en", "a", "al", "con", "por", "para", "sin", "entre", "como", "sobre",
+                "tras", "hasta", "desde", "no", "ya", "también", "se", "me", "te", "nos", "lo", "la", "le", "los", "las", "les",
+                "es", "fue", "era", "será", "sería", "sea", "fuera", "está", "estaba", "estuvo", "ha", "había", "hubo", "habrá",
+                "tiene", "tenía", "tuvo"
+            ]
+        },
         "suffixes": [
             # 1.º, 1º, 1o, 2do, 3ro, 4to, 7mo, 8vo, 9no / 1.ª, 2da, 3ra / 1.os / 1.as / 1.er, 3er (primer, tercer)
-            {"suffix": r"\.?(?:º|ᵒ|[rdtmvn]?o)"},
+            {"suffix": r"\.?(?:º|ᵒ|[rdtmvn]?o)", "apocope": True},
             {"suffix": r"\.?(?:ª|ᵃ|[rdtmvn]?a)", "endings": {"o": "a"}},
             {"suffix": r"\.?(?:ºs|[rdtmvn]?os)", "endings": {"o": "os"}},
             {"suffix": r"\.?(?:ªs|[rdtmvn]?as)", "endings": {"o": "as"}},
@@ -827,10 +851,8 @@ language_ordinal_suffixes = {
         ]
     },
     "ita": {
-        # the degree sign typed for º: an ordinal before a month (1° maggio) or after a singular article, articulated
-        # preposition or possessive (il 2° piano, al 3° posto, la 1° volta -> la prima volta) whose "endings" give its gender.
-        # anything else stays degrees: 30° all'ombra, un angolo di 90°, i 40° di febbre, 20°C, 37,5°, -5°
         "degree": {
+            "of": "di",
             "months": ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"],
             "articles": {
                 **dict.fromkeys([
@@ -850,6 +872,21 @@ language_ordinal_suffixes = {
         ]
     },
     "por": {
+        "degree": {
+            "of": "de",
+            "months": ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
+            # "a" and "à" are also "at" (aquecer a 180°): left out
+            "articles": {
+                **dict.fromkeys([
+                    "o", "um", "do", "no", "ao", "pelo", "dum", "num", "este", "esse", "aquele", "deste", "desse", "daquele",
+                    "neste", "nesse", "naquele", "meu", "teu", "seu", "nosso", "vosso"
+                ], {}),
+                **dict.fromkeys([
+                    "uma", "da", "na", "pela", "duma", "numa", "esta", "essa", "aquela", "desta", "dessa", "daquela",
+                    "nesta", "nessa", "naquela", "minha", "tua", "sua", "nossa", "vossa"
+                ], {"o": "a"})
+            }
+        },
         "suffixes": [
             {"suffix": r"\.?(?:º|ᵒ|o)"},
             {"suffix": r"\.?(?:ª|ᵃ|a)", "endings": {"o": "a"}},
