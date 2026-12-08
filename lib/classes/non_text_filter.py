@@ -2,7 +2,7 @@ import regex as re
 import unicodedata
 
 from typing import Optional
-from lib.conf_lang import punctuation_split_hard_set, punctuation_list_set, chars_remove, emojis_list, language_math_phonemes, language_number_words
+from lib.conf_lang import punctuation_split_hard_set, punctuation_list_set, chars_remove, emojis_list, language_math_phonemes, language_number_words, number_abbr_lookahead
 
 class NonTextFilter:
 
@@ -147,7 +147,7 @@ class NonTextFilter:
         # the abbreviations read before a number by numero2words and page2words (No. 5, Nr. 6, p. 5, S. 7)
         number_words = language_number_words.get(lang, {}) if lang else {}
         number_abbrs = [
-            number_words[f'{k}_abbr'] for kind in ('number', 'page') if number_words.get(kind)
+            number_words[f'{k}_abbr'] + number_abbr_lookahead for kind in ('number', 'page') if number_words.get(kind)
             for k in (kind, f'{kind}s') if number_words.get(f'{k}_abbr')
         ]
         self._number_abbr_re = (

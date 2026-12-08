@@ -2862,20 +2862,43 @@ def numero2words(text:str, lang:str)->str:
     if not word:
         # no word for the language: № is dropped as NonTextFilter did before it kept it (第№5号 -> 第5号, № 7 -> 7)
         return re.sub(r'№+[ \u00A0]*', '', text)
-    singular = [r'№', r'[Nn]\.?[°º]'] + ([number_words['number_abbr']] if number_words.get('number_abbr') else [])
-    plural = [r'№№', r'[Nn]\.?[°º]s', r'[Nn]\.os'] + ([number_words['numbers_abbr']] if number_words.get('numbers_abbr') else [])
+    singular = [r'№', r'[Nn]\.?[°º]'] + ([number_words['number_abbr'] + number_abbr_lookahead] if number_words.get('number_abbr') else [])
+    plural = [r'№№', r'[Nn]\.?[°º]s', r'[Nn]\.os'] + ([number_words['numbers_abbr'] + number_abbr_lookahead] if number_words.get('numbers_abbr') else [])
     return abbr2words(text, singular, plural, word, number_words.get('numbers', word))
 
 def page2words(text:str, lang:str)->str:
     # the page abbreviation before a number read as the language word (language_number_words page / pages): p. 5 -> page
     # five, pp. 5-7 or p. 5-7 -> pages five to seven, S. 5 -> Seite, pág. 5 -> página, стр. 5 -> страница. Was "p five", or
-    # "p" alone when the number ended the sentence (See p. 5.: NonTextFilter dropped the lone 5.)
+    # "p" alone when the number ended the sentence (See p. 5.: NonTextFilter dropped the lone 5.). A roman page of the
+    # front matter is read as its number: p. xii -> page twelve, pp. iv-vi -> pages four to six, p. XII -> page twelve
     number_words = language_number_words.get(lang, {})
     word = number_words.get('page')
     if not word or not number_words.get('page_abbr'):
         return text
-    plural = [number_words['pages_abbr']] if number_words.get('pages_abbr') else []
-    return abbr2words(text, [number_words['page_abbr']], plural, word, number_words.get('pages', word), range_plural=True)
+    abbrs = [number_words[k] for k in ('pages_abbr', 'page_abbr') if number_words.get(k)]
+    # all lowercase or all caps, a lone I is the pronoun (p. I think), a lone l, c (50, 100) a letter more than a page
+    roman = r'(?:[ivxlc]+|[IVXLC]{2,}|[VX])'
+    page_roman_re = re.compile(
+        r'(?<![\p{L}\p{M}\p{N}])((?:' + '|'.join(abbrs) + r')[ \u00A0]?)(' + roman + r')'
+        r'(?:([ \u00A0]?[-–—][ \u00A0]?)(' + roman + r'))?(?![\p{L}\p{M}\p{N}])'
+    )
+
+    def _page_roman(token:str)->int|None:
+        return None if token in ('l', 'c') else roman_to_int(token.upper())
+
+    def _repl_roman(m:re.Match)->str:
+        first = _page_roman(m.group(2))
+        if first is None:
+            return m.group(0)
+        if m.group(4) is None:
+            return f'{m.group(1)}{first}'
+        last = _page_roman(m.group(4))
+        return m.group(0) if last is None else f'{m.group(1)}{first}{m.group(3)}{last}'
+
+    text = page_roman_re.sub(_repl_roman, text)
+    singular = [number_words['page_abbr'] + number_abbr_lookahead]
+    plural = [number_words['pages_abbr'] + number_abbr_lookahead] if number_words.get('pages_abbr') else []
+    return abbr2words(text, singular, plural, word, number_words.get('pages', word), range_plural=True)
 
 def abbr2words(text:str, singular:list[str], plural:list[str], word:str, plural_word:str, range_plural:bool=False)->str:
     # an abbreviation before a number read as its word, a plural one as plural_word, and with range_plural a singular one
