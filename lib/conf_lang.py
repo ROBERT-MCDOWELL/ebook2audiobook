@@ -56,31 +56,32 @@ language_legacy_codepages = {
 }
 
 # spoken word for "%" and for a numeric range like 10-20 (i.e. "ten to twenty"),
-# percent_before when the language says the percent word first (百分之五, yüzde beş, asilimia tano)
+# percent_before when the language says the percent word first (百分之五, yüzde beş, asilimia tano),
+# times for a multiplier glued to its number (10x better -> ten times better), not the × operator word (ita: per, volte)
 language_number_words = {
-    "eng": {"percent": "percent", "range": "to"},
-    "fra": {"percent": "pour cent", "range": "à"},
-    "deu": {"percent": "Prozent", "range": "bis"},
-    "ita": {"percent": "per cento", "range": "a"},
-    "spa": {"percent": "por ciento", "range": "a"},
-    "por": {"percent": "por cento", "range": "a"},
-    "cat": {"percent": "per cent", "range": "a"},
-    "nld": {"percent": "procent", "range": "tot"},
-    "swe": {"percent": "procent", "range": "till"},
-    "dan": {"percent": "procent", "range": "til"},
-    "nob": {"percent": "prosent", "range": "til"},
-    "fin": {"percent": "prosenttia"},
+    "eng": {"percent": "percent", "range": "to", "times": "times"},
+    "fra": {"percent": "pour cent", "range": "à", "times": "fois"},
+    "deu": {"percent": "Prozent", "range": "bis", "times": "mal"},
+    "ita": {"percent": "per cento", "range": "a", "times": "volte"},
+    "spa": {"percent": "por ciento", "range": "a", "times": "veces"},
+    "por": {"percent": "por cento", "range": "a", "times": "vezes"},
+    "cat": {"percent": "per cent", "range": "a", "times": "vegades"},
+    "nld": {"percent": "procent", "range": "tot", "times": "keer"},
+    "swe": {"percent": "procent", "range": "till", "times": "gånger"},
+    "dan": {"percent": "procent", "range": "til", "times": "gange"},
+    "nob": {"percent": "prosent", "range": "til", "times": "ganger"},
+    "fin": {"percent": "prosenttia", "times": "kertaa"},
     "hun": {"percent": "százalék"},
-    "ell": {"percent": "τοις εκατό", "range": "έως"},
+    "ell": {"percent": "τοις εκατό", "range": "έως", "times": "φορές"},
     "rus": {"percent": "процентов", "range": "до"},
     "ukr": {"percent": "відсотків", "range": "до"},
     "bul": {"percent": "процента", "range": "до"},
-    "pol": {"percent": "procent", "range": "do"},
-    "ces": {"percent": "procent", "range": "až"},
-    "slk": {"percent": "percent", "range": "až"},
+    "pol": {"percent": "procent", "range": "do", "times": "razy"},
+    "ces": {"percent": "procent", "range": "až", "times": "krát"},
+    "slk": {"percent": "percent", "range": "až", "times": "krát"},
     "hrv": {"percent": "posto", "range": "do"},
     "ron": {"percent": "la sută", "range": "până la"},
-    "tur": {"percent": "yüzde", "range": "ila", "percent_before": True},
+    "tur": {"percent": "yüzde", "range": "ila", "percent_before": True, "times": "kat"},
     "ara": {"percent": "بالمئة", "range": "إلى"},
     "fas": {"percent": "درصد", "range": "تا"},
     "heb": {"percent": "אחוז", "range": "עד"},
@@ -92,17 +93,18 @@ language_number_words = {
     "zho": {"percent": "百分之", "range": "至", "percent_before": True},
     "jpn": {"percent": "パーセント", "range": "から"},
     "kor": {"percent": "퍼센트", "range": "에서"},
-    "vie": {"percent": "phần trăm", "range": "đến"},
+    "vie": {"percent": "phần trăm", "range": "đến", "times": "lần"},
     "tha": {"percent": "เปอร์เซ็นต์", "range": "ถึง"},
-    "ind": {"percent": "persen", "range": "sampai"},
-    "zlm": {"percent": "peratus", "range": "hingga"},
+    "ind": {"percent": "persen", "range": "sampai", "times": "kali"},
+    "zlm": {"percent": "peratus", "range": "hingga", "times": "kali"},
     "swh": {"percent": "asilimia", "range": "hadi", "percent_before": True},
 }
 
-# decades written with a suffix (1960s, 1960's, '60s / 1960er, 60er): the year (or the two digits decade) is read with
-# its year reading, then its ending is replaced by the first matching key of "endings" ("" matches any ending),
-# i.e. nineteen sixty -> nineteen sixties, nineteen hundred -> nineteen hundreds, sechzig -> sechziger
-language_decade_suffixes = {
+# a suffix spoken glued to its number: a decade (1960s, 1960's, '60s / 1960er, 60er) read as a year, any other number
+# (747s / 3er) read as words, then the ending of the words is replaced by the first matching key of "endings"
+# ("" matches any ending), i.e. nineteen sixty -> nineteen sixties, forty-seven -> forty-sevens, drei -> dreier.
+# other letters glued to a number are read apart from it (5km -> five km)
+language_number_suffixes = {
     "eng": {"suffix": r"['’]?s", "endings": {"y": "ies", "": "s"}},
     "deu": {"suffix": r"['’]?er", "endings": {"": "er"}},
 }

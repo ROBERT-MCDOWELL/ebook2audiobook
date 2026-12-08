@@ -134,6 +134,10 @@ footnote_href_re = re.compile(r'#[^#]*(?:note|fn|ftn|edn)', re.IGNORECASE)
 number_token_pattern = r'\d+(?:(?:[.,]|[ \u00A0\u202F](?=\d{3}(?!\d)))\d+)*'
 # word chars that cannot touch a number, CJK scripts excluded as they never put spaces around numbers
 number_glue_class = r'[^\W\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]'
+# letters of the scripts written without spaces: glued to a number they stay glued (10个, 3つ)
+no_space_script_re = re.compile(r'[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Thai}\p{Lao}\p{Myanmar}\p{Khmer}\p{Tibetan}]')
+# number x number, the x glued or spaced (4x4, 1920x1080, 3 x 3), never in a word or a hex number (0x1F)
+number_by_number_re = re.compile(r'(?<![\w.,])(\d+(?:[.,]\d+)?)[ \u00A0]?[xX][ \u00A0]?(\d+(?:[.,]\d+)?)(?![\w.,]?\w)')
 
 # SML escape codepoints are private-use characters: any char >= this value is part of an escaped SML tag run.
 # precomputed once so the hot text-splitting loops avoid the global module lookup (lib/__init__.py re-exports it)
@@ -2774,8 +2778,11 @@ def parse_number(num_str:str, lang:str)->str|None:
 
 def set_formatted_number(text:str, lang:str, lang_iso1:str, is_num2words_compat:bool, max_single_value:int=999_999_999_999_999_999)->str:
     # separators follow the language locale (see parse_number), so lists like "1,2,3" are never merged
-    # into a single number, and chains like dates or versions (12.03.2024, 1.2.3) are read part by part
-    number_re = re.compile(r'(?<!\w)(' + number_token_pattern + r')', re.UNICODE)
+    # into a single number, and chains like dates or versions (12.03.2024, 1.2.3) are read part by part.
+    # letters glued to a number are read apart from it, never "tenx" or "fivekm": see _glued_words()
+    number_re = re.compile(r'(?<!\w)(' + number_token_pattern + r')([^\W\d_]++(?!\d))?', re.UNICODE)
+    number_suffix = language_number_suffixes.get(lang)
+    times_word = language_number_words.get(lang, {}).get('times')
     phoneme_map = language_math_phonemes.get(lang, language_math_phonemes[default_language_code])
     dec_sep = ',' if lang in language_decimal_comma else '.'
     dec_word = phoneme_map.get(dec_sep) or phoneme_map.get('.') or phoneme_map.get(',') or dec_sep
@@ -2811,8 +2818,24 @@ def set_formatted_number(text:str, lang:str, lang_iso1:str, is_num2words_compat:
             for part in re.split(r'(\d+)', unicodedata.normalize('NFKC', num_str))
         )
 
+    def _glued_words(words:str, letters:str)->str:
+        # 10x -> ten times (the language multiplier word), 747s -> seven hundred and forty-sevens (the language suffix
+        # spoken glued), 5km / 4K / 3pm -> five km / four K / three pm. Scripts writing without spaces (10个) stay glued
+        if no_space_script_re.match(letters):
+            return words + letters
+        if letters in ('x', 'X') and times_word:
+            return f'{words} {times_word}'
+        if number_suffix and re.fullmatch(number_suffix['suffix'], letters, re.IGNORECASE):
+            return get_suffixed_words(words, number_suffix['endings'])
+        return f'{words} {letters}'
+
     def clean_match(match:re.Match)->str:
-        return _clean_single_num(match.group(1))
+        words = _clean_single_num(match.group(1))
+        letters = match.group(2)
+        if not letters or words == match.group(1):
+            # not read as words (out of range): left as it was
+            return words + (letters or '')
+        return _glued_words(words, letters)
 
     return number_re.sub(clean_match, text)
 
@@ -2935,7 +2958,7 @@ def decade2words(text:str, lang:str, lang_iso1:str, is_num2words_compat:bool)->s
     # a decade with the language suffix (1960s, 1960's, '60s / 1960er, 60er) is read as a year with its suffix spoken
     # (nineteen sixties, sixties / neunzehnhundertsechziger, sechziger). Left to the other conversions, \b\d{4}\b never
     # sees 1960s and the cardinal reading keeps the suffix glued: one thousand, nine hundred and sixtys
-    decade = language_decade_suffixes.get(lang)
+    decade = language_number_suffixes.get(lang)
     if not decade or not is_num2words_compat:
         return text
     new_lang_iso1 = (lang_iso1 or 'en').replace('zh', 'zh_CN')
@@ -2955,12 +2978,16 @@ def decade2words(text:str, lang:str, lang_iso1:str, is_num2words_compat:bool)->s
                 words = num2words(int(m.group(2)), lang=new_lang_iso1)
         except Exception:
             return m.group(0)
-        for ending, spoken in decade['endings'].items():
-            if words.endswith(ending):
-                return words[:len(words) - len(ending)] + spoken
-        return words
+        return get_suffixed_words(words, decade['endings'])
 
     return decade_re.sub(_repl, text)
+
+def get_suffixed_words(words:str, endings:dict)->str:
+    # a number read with its glued suffix (see language_number_suffixes): sixty -> sixties, drei -> dreier
+    for ending, spoken in endings.items():
+        if words.endswith(ending):
+            return words[:len(words) - len(ending)] + spoken
+    return words
 
 def clock2words(text:str, lang:str, lang_iso1:str, tts_engine:str, is_num2words_compat:bool)->str:
 
@@ -3059,6 +3086,8 @@ def math2words(text:str, lang:str, lang_iso1:str, tts_engine:str, is_num2words_c
     re_ordinal = re.compile(r'(?<!\w)(\d+)(?:\s|\u00A0)*(?:st|nd|rd|th)(?!\w)')
     text = re.sub(r'(\d)\)', r'\1 : ', text)
     text = re_ordinal.sub(_ordinal_to_words, text)
+    # an x between two numbers (4x4, 1920x1080, 3 x 3) is the × operator, spoken below with the language word
+    text = number_by_number_re.sub(r'\1 × \2', text)
     # Symbol phonemes
     ambiguous_symbols = {"-", "/", "*", "x"}
     phonemes_list = language_math_phonemes.get(lang, language_math_phonemes[default_language_code])
