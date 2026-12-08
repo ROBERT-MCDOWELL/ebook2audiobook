@@ -11,7 +11,7 @@ import traceback, socket, unicodedata, codecs, urllib.request, uuid, zipfile, mu
 import ebooklib, psutil, requests, stanza, importlib, queue, pykakasi
 import regex as re, gradio as gr
 
-from typing import Any, Generator, Dict
+from typing import Any, Callable, Generator, Dict
 from PIL import Image, ImageSequence
 from tqdm import tqdm
 from bs4 import BeautifulSoup, NavigableString, Tag
@@ -1896,19 +1896,10 @@ def get_blocks(session_id:str, epubBook:EpubBook)->list:
                             (session['device'] == devices['XPU']['proc'] and devices['XPU']['found']) or
                             (session['device'] == devices['JETSON']['proc'] and devices['JETSON']['found'])
                         ) else False
-                        # only use mwt if the language supports it
-                        stanza_lang = session['language_iso1']
-                        stanza_has_mwt = False
-                        try:
-                            stanza_resources = stanza.resources.common.load_resources_json(os.getenv('STANZA_RESOURCES_DIR', stanza.resources.common.DEFAULT_MODEL_DIR))
-                            stanza_has_mwt = 'mwt' in stanza_resources.get(stanza_lang, {})
-                        except Exception:
-                            pass
-                        stanza_processors = 'tokenize,mwt,ner' if stanza_has_mwt else 'tokenize,ner'
                         # the first model of a conversion on the GPU: a native crash here reported 'where: -' (crash
                         # report ec3a0208c4c44215), the note says what ran and carries the GPU probe's verdict
                         bug_reporter.note(f"loading {stanza_model} on {session['device'] if use_gpu else devices['CPU']['proc']}", ram=True)
-                        stanza_nlp = stanza.Pipeline(stanza_lang, processors=stanza_processors, use_gpu=use_gpu, download_method=DownloadMethod.REUSE_RESOURCES, dir=os.getenv('STANZA_RESOURCES_DIR'))
+                        stanza_nlp = load_stanza_nlp(session['language_iso1'], use_gpu)
                         bug_reporter.note(f'{stanza_model} loaded')
                         if stanza_nlp:
                             session['stanza_cache'] = stanza_model
@@ -1961,6 +1952,18 @@ def get_blocks(session_id:str, epubBook:EpubBook)->list:
         error = legends['error_main_content'].format(e=e)
         DependencyError(error)
         return []
+
+def load_stanza_nlp(lang_iso1:str, use_gpu:bool)->Pipeline:
+    # the NER pipeline telling the years of the dates apart (see numbers2words()). Raises on failure: get_blocks() stops,
+    # the sentence edit goes on without it. mwt only where the language has it
+    stanza_has_mwt = False
+    try:
+        stanza_resources = stanza.resources.common.load_resources_json(os.getenv('STANZA_RESOURCES_DIR', stanza.resources.common.DEFAULT_MODEL_DIR))
+        stanza_has_mwt = 'mwt' in stanza_resources.get(lang_iso1, {})
+    except Exception:
+        pass
+    stanza_processors = 'tokenize,mwt,ner' if stanza_has_mwt else 'tokenize,ner'
+    return stanza.Pipeline(lang_iso1, processors=stanza_processors, use_gpu=use_gpu, download_method=DownloadMethod.REUSE_RESOURCES, dir=os.getenv('STANZA_RESOURCES_DIR'))
 
 def filter_blocks(session_id:str, idx:int, doc:EpubHtml, stanza_nlp:Pipeline, is_num2words_compat:bool, non_text_filter:NonTextFilter, zf:zipfile.ZipFile=None, zip_names:set=None, zip_basenames:dict=None, note_targets:dict|None=None, known_words:set|None=None, title_romans:set|None=None)->str|None:
 
@@ -2030,20 +2033,6 @@ def filter_blocks(session_id:str, idx:int, doc:EpubHtml, stanza_nlp:Pipeline, is
             error = f'filter_blocks() _tuple_row() error: {e}'
             DependencyError(error)
             return None
-
-    def _num_repl(m):
-        s = m.group(0)
-        # leave years alone (already handled above)
-        if re.fullmatch(r"\d{4}", s):
-            return s
-        n = float(s) if '.' in s else int(s)
-        if is_num2words_compat:
-            try:
-                return num2words(n, lang=(lang_iso1 or 'en'))
-            except OverflowError:
-                # beyond num2words' range for this language: math2words reads it digit by digit
-                pass
-        return math2words(s, lang, lang_iso1, tts_engine, is_num2words_compat)
 
     try:
         msg = legends['msg_parsing_doc'].format(idx=idx)
@@ -2220,74 +2209,7 @@ def filter_blocks(session_id:str, idx:int, doc:EpubHtml, stanza_nlp:Pipeline, is
             text = non_text_filter(text)
             # escape all SML tags to not be touched by any text treatment
             text, sml_blocks = escape_sml(text)
-            # ranges, currencies and percents first so years conversion does not eat 1990-2000, $1500 or 15%
-            text = range2words(text, lang)
-            text = currency2words(text, lang, lang_iso1, is_num2words_compat)
-            text = percent2words(text, lang)
-            # decades before years and numbers: 1960s is a decade, not 1960 with an "s" left over
-            text = decade2words(text, lang, lang_iso1, is_num2words_compat)
-            if stanza_nlp:
-                msg = legends['msg_converting_dates']
-                print(msg)
-                re_ordinal = re.compile(
-                    r'(?<!\w)(0?[1-9]|[12][0-9]|3[01])(?:\s|\u00A0)*(?:st|nd|rd|th)(?!\w)',
-                    re.IGNORECASE
-                )
-                re_num = re.compile(r'(?<!\w)[-+]?\d+(?:\.\d+)?(?!\w)')
-                text = unicodedata.normalize('NFKC', text).replace('\u00A0', ' ')
-                re_year = re.compile(r'\b(?:1[0-9]|20)\d{2}\b')
-                if re_num.search(text) and (re_ordinal.search(text) or re_year.search(text)):
-                    date_spans = get_date_entities(text, stanza_nlp)
-                    if date_spans:
-                        result = []
-                        last_pos = 0
-                        for start, end, date_text in date_spans:
-                            result.append(text[last_pos:start])
-                            # 1) convert 4-digit years (your original behavior)
-                            processed = re.sub(
-                                r"\b\d{4}\b",
-                                lambda m: year2words(m.group(), lang, lang_iso1, is_num2words_compat),
-                                date_text
-                            )
-                            # 2) convert ordinal days like "16th"/"16 th"->"sixteenth"
-                            if is_num2words_compat:
-                                processed = re_ordinal.sub(
-                                    lambda m: num2words(int(m.group(1)), to='ordinal', lang=(lang_iso1 or 'en')),
-                                    processed
-                                )
-                            else:
-                                processed = re_ordinal.sub(
-                                    lambda m: math2words(m.group(), lang, lang_iso1, tts_engine, is_num2words_compat),
-                                    processed
-                                )
-                            # 3) convert other numbers (skip 4-digit years)
-                            processed = re_num.sub(_num_repl, processed)
-                            result.append(processed)
-                            last_pos = end
-                        result.append(text[last_pos:])
-                        text = ' '.join(result)
-                    else:
-                        if is_num2words_compat:
-                            text = re_ordinal.sub(
-                                lambda m: num2words(int(m.group(1)), to='ordinal', lang=(lang_iso1 or 'en')),
-                                text
-                            )
-                        else:
-                            text = re_ordinal.sub(
-                                lambda m: math2words(m.group(1), lang, lang_iso1, tts_engine, is_num2words_compat),
-                                text
-                            )
-                        text = re.sub(
-                            r"\b\d{4}\b",
-                            lambda m: year2words(m.group(), lang, lang_iso1, is_num2words_compat),
-                            text
-                        )
-            msg = legends['msg_convert_time']
-            print(msg)
-            text = clock2words(text, lang, lang_iso1, tts_engine, is_num2words_compat)
-            msg = legends['msg_convert_numbers']
-            print(msg)
-            text = math2words(text, lang, lang_iso1, tts_engine, is_num2words_compat)
+            text = numbers2words(text, lang, lang_iso1, tts_engine, is_num2words_compat, stanza_nlp)
             msg = legends['msg_normalize_text']
             print(msg)
             text = normalize_text(text, lang, lang_iso1, tts_engine, known_words)
@@ -2298,6 +2220,121 @@ def filter_blocks(session_id:str, idx:int, doc:EpubHtml, stanza_nlp:Pipeline, is
         error = f'filter_blocks() error: {e}'
         DependencyError(error)
         return None
+
+def numbers2words(text:str, lang:str, lang_iso1:str, tts_engine:str, is_num2words_compat:bool, stanza_nlp:Pipeline|bool=False, stanza_loader:Callable[[], Pipeline]|None=None)->str:
+    # every number of an SML escaped text to words, for the book (filter_blocks()) and an edited sentence (sentence2words()),
+    # so both read 1960s, 15%, $5, 10:30 or 3rd the same. stanza_nlp tells the years of the dates apart; stanza_loader
+    # loads it only for a text holding a year or an ordinal, a failed load reads every year as a year
+
+    def _get_nlp()->Pipeline|bool:
+        if stanza_nlp:
+            return stanza_nlp
+        try:
+            return stanza_loader()
+        except Exception as e:
+            error = legends['error_stanza_init'].format(e=e)
+            print(error)
+            return False
+
+    def _num_repl(m):
+        s = m.group(0)
+        # leave years alone (already handled above)
+        if re.fullmatch(r"\d{4}", s):
+            return s
+        n = float(s) if '.' in s else int(s)
+        if is_num2words_compat:
+            try:
+                return num2words(n, lang=(lang_iso1 or 'en'))
+            except OverflowError:
+                # beyond num2words' range for this language: math2words reads it digit by digit
+                pass
+        return math2words(s, lang, lang_iso1, tts_engine, is_num2words_compat)
+
+    # ranges, currencies and percents first so years conversion does not eat 1990-2000, $1500 or 15%
+    text = range2words(text, lang)
+    text = currency2words(text, lang, lang_iso1, is_num2words_compat)
+    text = percent2words(text, lang)
+    # decades before years and numbers: 1960s is a decade, not 1960 with an "s" left over
+    text = decade2words(text, lang, lang_iso1, is_num2words_compat)
+    if stanza_nlp or stanza_loader is not None:
+        msg = legends['msg_converting_dates']
+        print(msg)
+        re_ordinal = re.compile(
+            r'(?<!\w)(0?[1-9]|[12][0-9]|3[01])(?:\s|\u00A0)*(?:st|nd|rd|th)(?!\w)',
+            re.IGNORECASE
+        )
+        re_num = re.compile(r'(?<!\w)[-+]?\d+(?:\.\d+)?(?!\w)')
+        text = unicodedata.normalize('NFKC', text).replace('\u00A0', ' ')
+        re_year = re.compile(r'\b(?:1[0-9]|20)\d{2}\b')
+        if re_num.search(text) and (re_ordinal.search(text) or re_year.search(text)):
+            nlp = _get_nlp()
+            date_spans = get_date_entities(text, nlp) if nlp else False
+            nlp = None
+            if date_spans:
+                result = []
+                last_pos = 0
+                for start, end, date_text in date_spans:
+                    result.append(text[last_pos:start])
+                    # 1) convert 4-digit years (your original behavior)
+                    processed = re.sub(
+                        r"\b\d{4}\b",
+                        lambda m: year2words(m.group(), lang, lang_iso1, is_num2words_compat),
+                        date_text
+                    )
+                    # 2) convert ordinal days like "16th"/"16 th"->"sixteenth"
+                    if is_num2words_compat:
+                        processed = re_ordinal.sub(
+                            lambda m: num2words(int(m.group(1)), to='ordinal', lang=(lang_iso1 or 'en')),
+                            processed
+                        )
+                    else:
+                        processed = re_ordinal.sub(
+                            lambda m: math2words(m.group(), lang, lang_iso1, tts_engine, is_num2words_compat),
+                            processed
+                        )
+                    # 3) convert other numbers (skip 4-digit years)
+                    processed = re_num.sub(_num_repl, processed)
+                    result.append(processed)
+                    last_pos = end
+                result.append(text[last_pos:])
+                text = ' '.join(result)
+            else:
+                if is_num2words_compat:
+                    text = re_ordinal.sub(
+                        lambda m: num2words(int(m.group(1)), to='ordinal', lang=(lang_iso1 or 'en')),
+                        text
+                    )
+                else:
+                    text = re_ordinal.sub(
+                        lambda m: math2words(m.group(1), lang, lang_iso1, tts_engine, is_num2words_compat),
+                        text
+                    )
+                text = re.sub(
+                    r"\b\d{4}\b",
+                    lambda m: year2words(m.group(), lang, lang_iso1, is_num2words_compat),
+                    text
+                )
+    msg = legends['msg_convert_time']
+    print(msg)
+    text = clock2words(text, lang, lang_iso1, tts_engine, is_num2words_compat)
+    msg = legends['msg_convert_numbers']
+    print(msg)
+    text = math2words(text, lang, lang_iso1, tts_engine, is_num2words_compat)
+    return text
+
+def sentence2words(sentence:str, lang:str, lang_iso1:str, tts_engine:str)->str:
+    # an edited sentence gets the numbers conversion of the book, SML tags untouched. stanza is loaded on the CPU, the
+    # GPU is left to the TTS engine, and only when the sentence holds a year or an ordinal (get_blocks() released its own)
+    try:
+        text, sml_blocks = escape_sml(sentence)
+        stanza_loader = (lambda: load_stanza_nlp(lang_iso1, False)) if lang in year_to_decades_languages else None
+        text = numbers2words(text, lang, lang_iso1, tts_engine, get_num2words_compat(lang_iso1), stanza_loader=stanza_loader)
+        return ' '.join(restore_sml(text, sml_blocks).split())
+    except Exception as e:
+        # the sentence is spoken as typed rather than not at all
+        error = f'sentence2words() error: {e}'
+        print(error)
+        return sentence
 
 def get_sentence_max_chars(lang:str)->int:
     # the longest sentence (SML tags excluded) a TTS engine is given: get_sentences() never merges beyond it and

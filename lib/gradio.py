@@ -2130,7 +2130,7 @@ def build_interface(args:dict)->gr.Blocks:
                                     msg = legends['msg_interlude_generated']
                                     print(msg)
                                     progress_bar(1.0, desc=msg)
-                                    return gr.update(value=preview_file), gr.update(interactive=True), gr.update(interactive=True), gr.update(interactive=True)
+                                    return gr.update(value=preview_file), gr.update(interactive=True), gr.update(interactive=True), gr.update(interactive=True), gr.update()
                                 error = legends['error_interlude_generation_failed']
                             finally:
                                 # MusicGen runs in this process: release it right away
@@ -2145,7 +2145,7 @@ def build_interface(args:dict)->gr.Blocks:
                                     pass
                                 _release_lock(session_id)
                         show_alert(session_id, {"type": "warning", "msg": error})
-                        return gr.update(), gr.update(interactive=True), gr.update(interactive=bool(session.get('audiobook_edit_preview'))), gr.update(interactive=True)
+                        return gr.update(), gr.update(interactive=True), gr.update(interactive=bool(session.get('audiobook_edit_preview'))), gr.update(interactive=True), gr.update()
                     if session and session.get('id', False):
                         error = None
                         raw_text = ' '.join(str(text or '').split())
@@ -2153,11 +2153,11 @@ def build_interface(args:dict)->gr.Blocks:
                         block_id = session.get('audiobook_edit_block_id')
                         blocks_saved = session.get('blocks_saved') or {}
                         block = next((b for b in blocks_saved.get('blocks', []) if b['id'] == block_id), None)
-                        lang = session['language']
+                        lang, lang_iso1 = session['language'], session['language_iso1']
                         if session.get('translate_enabled') and session.get('translate'):
-                            lang = session['translate']
+                            lang, lang_iso1 = session['translate'], session['translate_iso1']
                         max_chars = get_sentence_max_chars(lang)
-                        sentence_len = len(' '.join(SML_TAG_PATTERN.sub('', text).split()))
+                        box = gr.update()
                         # a sentence split longer by a former conversion can still be edited up to its own length
                         sentence_idx = session.get('audiobook_edit_sentence_idx')
                         sentences = block.get('sentences', []) if block else []
@@ -2171,11 +2171,18 @@ def build_interface(args:dict)->gr.Blocks:
                             error = legends['error_sentence_field_limit']
                         elif res is False:
                             error = text
-                        elif not any(c.isalnum() for c in text):
-                            error = legends['error_sentence_no_alnum']
-                        elif sentence_len > max_chars:
-                            error = legends['error_sentence_too_long'].format(lang=lang, length=sentence_len, max=max_chars)
                         else:
+                            # numbers read as in the book (1960s -> nineteen sixties): the length check, the preview and ✔ go by the words
+                            # spoken, shown in the box as ✔ saves only the text ◉ converted
+                            words = sentence2words(text, lang, lang_iso1, block.get('tts_engine') or session['tts_engine'])
+                            if words != text:
+                                text, box = words, gr.update(value=words)
+                            sentence_len = len(' '.join(SML_TAG_PATTERN.sub('', text).split()))
+                            if not any(c.isalnum() for c in text):
+                                error = legends['error_sentence_no_alnum']
+                            elif sentence_len > max_chars:
+                                error = legends['error_sentence_too_long'].format(lang=lang, length=sentence_len, max=max_chars)
+                        if error is None:
                             # a duration normalize_sml_tags() could not read falls back to the default one: say so
                             dropped = (
                                 sum(1 for m in SML_TAG_PATTERN.finditer(raw_text) if not TTS_SML.get(m.group('tag'), {}).get('paired') and (m.group('value') or '').strip())
@@ -2213,7 +2220,7 @@ def build_interface(args:dict)->gr.Blocks:
                                     msg = legends['msg_edited_sentence_converted']
                                     print(msg)
                                     progress_bar(1.0, desc=msg)
-                                    return gr.update(value=preview_file), gr.update(interactive=True), gr.update(interactive=True), gr.update(interactive=True)
+                                    return gr.update(value=preview_file), gr.update(interactive=True), gr.update(interactive=True), gr.update(interactive=True), box
                             finally:
                                 if not converted:
                                     unload_tts_manager(tts_manager)
@@ -2221,11 +2228,11 @@ def build_interface(args:dict)->gr.Blocks:
                                 _release_lock(session_id)
                         if error is not None:
                             show_alert(session_id, {"type": "warning", "msg": error})
-                        return gr.update(), gr.update(interactive=True), gr.update(interactive=bool(session.get('audiobook_edit_preview'))), gr.update(interactive=True)
+                        return gr.update(), gr.update(interactive=True), gr.update(interactive=bool(session.get('audiobook_edit_preview'))), gr.update(interactive=True), box
                 except Exception as e:
                     error = f'_click_gr_audiobook_edit_sentence_btn(): {e}'
                     exception_alert(session_id, error)
-                return gr.update(), gr.update(interactive=True), gr.update(interactive=False), gr.update(interactive=True)
+                return gr.update(), gr.update(interactive=True), gr.update(interactive=False), gr.update(interactive=True), gr.update()
 
             def _click_gr_audiobook_edit_save_btn(session_id:str, text:str|None)->tuple:
                 try:
@@ -4689,7 +4696,7 @@ def build_interface(args:dict)->gr.Blocks:
             ).then(
                 fn=_click_gr_audiobook_edit_sentence_btn,
                 inputs=[gr_session, gr_audiobook_sentence],
-                outputs=[gr_audiobook_edit_player, gr_audiobook_edit_preview_btn, gr_audiobook_edit_save_btn, gr_audiobook_edit_cancel_btn],
+                outputs=[gr_audiobook_edit_player, gr_audiobook_edit_preview_btn, gr_audiobook_edit_save_btn, gr_audiobook_edit_cancel_btn, gr_audiobook_sentence],
                 show_progress_on=[gr_progress]
             ).then(
                 fn=_update_audiobook_edit_input,
