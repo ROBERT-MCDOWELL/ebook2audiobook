@@ -134,7 +134,7 @@ This repository supports text-to-speech for the following languages.
 | `bqg` | Bago-Kusuntu | Bago-Kusuntu | latin |
 | `bgq` | Bagri | बागड़ी | devanagari |
 | `abv` | Baharna Arabic | Baharna Arabic | arabic |
-| `bdq` | Bahnora | Bahnora | latin |
+| `bdq` | Bahnar | Bahnar | latin |
 | `bdh` | Baka | Baka | latin |
 | `bqi` | Bakhtiâri | بختیاری | arabic |
 | `bkh` | Bakoko | Bakoko | latin |
@@ -1571,7 +1571,7 @@ This repository supports text-to-speech for the following languages.
 | `upv` | Uripiv-Wala-Rano-Atchin | Uripiv-Wala-Rano-Atchin | latin |
 | `ush` | Ushojo | Ushojo | arabic |
 | `usp` | Uspanteko | Uspanteko | latin |
-| `uig-script_arabic` | Uyghur - Arabic | ئۆيغۇر | arabic |
+| `uig-script_arabic` | Uyghur - Arabic | ئۇيغۇر | arabic |
 | `uig-script_cyrillic` | Uyghur - Cyrillic | Уйғур | cyrillic |
 | `uzb` | Uzbek | o‘zbek | latin |
 | `uzb-script_cyrillic` | Uzbek | Ўзбек | cyrillic |

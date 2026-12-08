@@ -1916,7 +1916,7 @@ language_mapping = {
     "kpz": {"name": "Kupsapiiny", "native_name": "Kupsapiiny", "max_chars": 142, "script": "latin"},
     "knk": {"name": "Kuranko", "native_name": "Kuranko", "max_chars": 142, "script": "latin"},
     "kmr-script_latin": {"name": "Kurdish, Northern - Latin", "native_name": "Kurmancî", "max_chars": 142, "script": "latin"},
-    "kmr-script_arabic": {"name": "Kurdish, Northern - Arabic", "native_name": "كورمانجي", "max_chars": 142, "script": "arabic"},
+    "kmr-script_arabic": {"name": "Kurdish, Northern - Arabic", "native_name": "کورمانجی", "max_chars": 142, "script": "arabic"},
     "kmr-script_cyrillic": {"name": "Kurdish, Northern - Cyrillic", "native_name": "Курманджи", "max_chars": 142, "script": "cyrillic"},
     "xua": {"name": "Kurumba, Alu", "native_name": "Kurumba", "max_chars": 182, "script": "tamil"},
     "kru": {"name": "Kurux", "native_name": "कुड़ुख", "max_chars": 142, "script": "devanagari"},
