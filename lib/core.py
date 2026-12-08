@@ -3298,7 +3298,20 @@ def math2words(text:str, lang:str, lang_iso1:str, tts_engine:str, is_num2words_c
             # letter-like symbols (π, α, Ω, ℝ…) only when standalone, never inside a word
             sym_alts.append(r'(?<![\p{L}\p{M}])(?:' + '|'.join(re.escape(k) for k in letter_keys) + r')(?![\p{L}\p{M}])')
         sym_pat = r'(' + '|'.join(sym_alts) + r')'
-        text = re.sub(sym_pat, lambda m: f' {normal_replacements[m.group(1)]} ', text)
+
+        def _repl_symbol(m:re.Match)->str:
+            # spaced only from a word or a number (20°. -> vingt degrés., 5+3 -> 5 plus 3): "vingt degrés ." paused before
+            # the period in the edited sentence (sentence2words() has no normalize_text()), and spaces were doubled
+            prev = m.string[m.start() - 1] if m.start() else ''
+            nxt = m.string[m.end()] if m.end() < len(m.string) else ''
+            before = '' if not prev or prev.isspace() or unicodedata.category(prev) in ('Ps', 'Pi') else ' '
+            after = '' if (
+                not nxt or nxt.isspace() or nxt in punctuation_split_hard_set or nxt in punctuation_split_soft_set
+                or unicodedata.category(nxt) in ('Pe', 'Pf')
+            ) else ' '
+            return f'{before}{normal_replacements[m.group(1)]}{after}'
+
+        text = re.sub(sym_pat, _repl_symbol, text)
     # Replace ambiguous symbols only in valid equation contexts
     if ambiguous_replacements:
         ambiguous_pattern = (

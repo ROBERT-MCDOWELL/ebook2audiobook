@@ -116,6 +116,9 @@ class NonTextFilter:
     )
     # an operator between two numbers (2 + 2, 5 > 3) is spoken by math2words: it counts as text in _filter_sentences()
     _NUMERIC_OPERATOR = re.compile(r'(?<=\d\s*)[+*^=≠≈≤≥<>×÷±](?=\s*\d)')
+    # a degree sign after a number is spoken too (degrees): It is 30 °C (86 °F). was dropped as non-prose, ° and the
+    # parentheses not counting as text
+    _DEGREE_SIGN = re.compile(r'(?<=\d[ \u00A0]?)°')
     # '>' opening a paragraph quotes a message or an email (> Marty, I have bad news.): drop it, never say "greater than"
     _QUOTE_MARKER = re.compile(r'(?:^|(?<=\n)|(?<=SMLZZ\d+ZZSML))[ \t]*>+(?=\s)')
     _PLACEHOLDER_RE = re.compile(r'SMLZZ(\d+)ZZSML')
@@ -298,7 +301,9 @@ class NonTextFilter:
                 1 for c in non_space
                 if c.isalpha() or c.isdigit() or c in punct
                 or self._is_mark(c)
-            ) + sum(1 for m in self._NUMERIC_OPERATOR.finditer(s) if m.group() not in punct)
+            ) + sum(1 for m in self._NUMERIC_OPERATOR.finditer(s) if m.group() not in punct) + sum(
+                1 for _ in self._DEGREE_SIGN.finditer(s)
+            )
             if text_chars / len(non_space) < self.alpha_ratio:
                 continue
             if no_space:
