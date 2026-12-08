@@ -3807,6 +3807,11 @@ def _normalize_text_tables(lang:str)->tuple:
     spaces_pattern = re.compile(r'\s+')
     # Replace ok by 'Okay'
     ok_pattern = re.compile(r'\bok\b', flags=re.IGNORECASE)
+    # a soft punctuation against a hard one is dropped, the hard one ends the sentence: (with Bob). switched to "Bob,."
+    # was read "Bob, .", (He left.) Then "left., Then". Combining marks of the soft list (Lao ໌ ໍ) are letters, never dropped
+    hard_class = '[' + ''.join(map(re.escape, punctuation_split_hard_set)) + ']'
+    soft_class = '[' + ''.join(map(re.escape, (c for c in punctuation_split_soft_set if not unicodedata.category(c).startswith('M')))) + ']'
+    soft_hard_pattern = re.compile(r'(?:\s*' + soft_class + r')+\s*(?=' + hard_class + r')|(?<=' + hard_class + r')(?:\s*' + soft_class + r')+')
     # Reduce multiple consecutive punctuations hard/soft (non-capturing alternation keeps \2 correct)
     hard_pattern = re.compile(r'(\s*((?:' + '|'.join(map(re.escape, punctuation_split_hard_set)) + r'))\s*)+')
     soft_pattern = re.compile(r'(\s*((?:' + '|'.join(map(re.escape, punctuation_split_soft_set)) + r'))\s*)+')
@@ -3815,26 +3820,58 @@ def _normalize_text_tables(lang:str)->tuple:
     # Replace special chars with words
     specialchars = specialchars_mapping.get(lang, specialchars_mapping.get(default_language_code, specialchars_mapping['eng']))
     specialchars_table = {ord(char): f" {word} " for char, word in specialchars.items()}
+    # a one letter dotted word: an initial right before it (J. K. Rowling), the word after it (Plan B. It)
+    initial_before_pattern = re.compile(r'(?<![\p{L}\p{M}\p{N}])\p{L}\.[ \u00A0]+$')
+    word_after_pattern = re.compile(r'\s*[\p{Ps}\p{Pi}"\']*(\S)([\p{L}\p{M}]*)')
     return (emoji_pattern, abbr_pattern, lookup, unicode_roman_pattern, acronym_pattern, pause_pattern, pause_repl,
             newline_pattern, switch_pattern, chars_remove_table, quote_norm_pattern, quote_comma_pattern,
-            spaces_pattern, ok_pattern, hard_pattern, soft_pattern, letterdigit_pattern, specialchars_table)
+            spaces_pattern, ok_pattern, hard_pattern, soft_pattern, letterdigit_pattern, specialchars_table,
+            soft_hard_pattern, initial_before_pattern, word_after_pattern)
 
 def normalize_text(text:str, lang:str, lang_iso1:str, tts_engine:str, known_words:set|None=None)->str:
 
     (emoji_pattern, abbr_pattern, lookup, unicode_roman_pattern, acronym_pattern, pause_pattern, pause_repl,
      newline_pattern, switch_pattern, chars_remove_table, quote_norm_pattern, quote_comma_pattern,
      spaces_pattern, ok_pattern, hard_pattern, soft_pattern, letterdigit_pattern,
-     specialchars_table) = _normalize_text_tables(lang)
+     specialchars_table, soft_hard_pattern, initial_before_pattern, word_after_pattern) = _normalize_text_tables(lang)
+    lowercase_words:set|None = None
 
     def _replace(match:re.Match)->str:
         # case-insensitive dict lookup; same semantics as the old linear scan over mapping.items()
         return lookup.get(match.group(1).lower(), match.group(1))
+
+    def _ends_sentence(match:re.Match)->bool:
+        # a one letter word ending a sentence (Plan B. It worked, vitamin C. The, 12 degrés E. Il) keeps its period, an
+        # initial (J. Smith, John F. Kennedy, J. K. Rowling) does not: after it the end of the text, an escaped SML tag
+        # or a capitalized common word, one the text also writes all lowercase (it, the, il), never a name (Smith)
+        nonlocal lowercase_words
+        source = match.string
+        if initial_before_pattern.search(source[max(0, match.start() - 16):match.start()]):
+            return False
+        after = word_after_pattern.match(source, match.end())
+        if after is None:
+            return True
+        first, rest = after.group(1), after.group(2)
+        if unicodedata.category(first) == 'Co':
+            return True
+        if not first.isupper() or not rest:
+            return False
+        if lowercase_words is None:
+            lowercase_words = {w for w in re.findall(r'[\p{L}\p{M}]+', source) if w.islower()}
+        return (first + rest).lower() in lowercase_words
+
+    def _hard_run(match:re.Match)->str:
+        # one hard punctuation for the run, ? ! … before the period: (wow!). -> wow! (the last one was kept: wow.)
+        marks = [c for c in match.group() if not c.isspace()]
+        return next((c for c in marks if c != '.'), marks[0]) + ' '
 
     def _dotted(match:re.Match)->str:
         letters = match.group().replace('.', '')
         # a single non latin initial (А. Пушкин) keeps its dot as before
         if len(letters) == 1 and not letters.isascii():
             return match.group()
+        if len(letters) == 1 and match.group().endswith('.') and _ends_sentence(match):
+            return f'{letters.upper()}.'
         return ' '.join(letters.upper())
 
     # Remove emojis
@@ -3865,8 +3902,9 @@ def normalize_text(text:str, lang:str, lang_iso1:str, tts_engine:str, known_word
     text = text.replace('"', '')
     # Replace multiple spaces with single space
     text = spaces_pattern.sub(' ', text)
-    # Reduce multiple consecutive punctuations hard, then soft
-    text = hard_pattern.sub(r'\2 ', text).strip()
+    # the hard punctuation wins over a soft one against it (Bob,. -> Bob.), then reduce multiple consecutive ones
+    text = soft_hard_pattern.sub('', text)
+    text = hard_pattern.sub(_hard_run, text).strip()
     text = soft_pattern.sub(r'\2 ', text).strip()
     # Add a space between UTF-8 characters and numbers
     text = letterdigit_pattern.sub(' ', text)
