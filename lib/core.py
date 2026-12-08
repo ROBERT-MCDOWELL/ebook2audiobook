@@ -2262,6 +2262,8 @@ def numbers2words(text:str, lang:str, lang_iso1:str, tts_engine:str, is_num2word
                 pass
         return math2words(s, lang, lang_iso1, tts_engine, is_num2words_compat)
 
+    # the number abbreviation before anything reads its ° as degrees or its º as an ordinal: N° 5 -> numero 5
+    text = numero2words(text, lang)
     # ranges, currencies and percents first so years conversion does not eat 1990-2000, $1500 or 15%
     text = range2words(text, lang)
     text = currency2words(text, lang, lang_iso1, is_num2words_compat)
@@ -2846,6 +2848,31 @@ def set_formatted_number(text:str, lang:str, lang_iso1:str, is_num2words_compat:
         return _glued_words(words, letters)
 
     return number_re.sub(clean_match, text)
+
+def numero2words(text:str, lang:str)->str:
+    # the number abbreviation read as the language word (language_number_words number / numbers): N° 5, n°5, Nº 12,
+    # n.º 3, № 7, N°s 5 et 6, n.os 5 y 6 and the language's own (eng No. 5, deu Nr. 5, ita n. 5) -> numéro, número,
+    # numero, number, Nummer, номер. Was "N degrees five" (math2words read the °), "N o" (the º) or nothing (№ dropped)
+    number_words = language_number_words.get(lang, {})
+    word = number_words.get('number')
+    if not word:
+        # no word for the language: № is dropped as NonTextFilter did before it kept it (第№5号 -> 第5号, № 7 -> 7)
+        return re.sub(r'№+[ \u00A0]*', '', text)
+    singular = [r'№', r'[Nn]\.?[°º]'] + ([number_words['number_abbr']] if number_words.get('number_abbr') else [])
+    plural = [r'№№', r'[Nn]\.?[°º]s', r'[Nn]\.os'] + ([number_words['numbers_abbr']] if number_words.get('numbers_abbr') else [])
+    numero_re = re.compile(
+        r'(?<![\p{L}\p{M}\p{N}])(?:(' + '|'.join(plural) + r')|(?:' + '|'.join(singular) + r'))(?![\p{L}\p{M}])([ \u00A0]*)'
+    )
+    plural_word = number_words.get('numbers', word)
+
+    def _repl(m:re.Match)->str:
+        spoken = plural_word if m.group(1) else word
+        # a no-space script word keeps the source spacing (№5の -> ナンバー5の), a spaced one is always spaced (N°5 -> numéro 5).
+        # the whole word is looked at: ー (ナンバー) is of the Common script, not Katakana
+        sep = ' ' if m.group(2) or not no_space_script_re.search(spoken) else ''
+        return f'{spoken}{sep}'
+
+    return numero_re.sub(_repl, text)
 
 def range2words(text:str, lang:str)->str:
     # numeric ranges 1990-2000, 10–20 or 5—7 are read with the language word (1990 to 2000, 10 bis 20…)

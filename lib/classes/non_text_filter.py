@@ -2,7 +2,7 @@ import regex as re
 import unicodedata
 
 from typing import Optional
-from lib.conf_lang import punctuation_split_hard_set, punctuation_list_set, chars_remove, emojis_list, language_math_phonemes
+from lib.conf_lang import punctuation_split_hard_set, punctuation_list_set, chars_remove, emojis_list, language_math_phonemes, language_number_words
 
 class NonTextFilter:
 
@@ -55,14 +55,15 @@ class NonTextFilter:
 
     _SENT_TERMINATORS = ''.join(re.escape(c) for c in punctuation_split_hard_set)
     # never between a digit and a digit, an ordinal indicator or a lowercase letter: 3.5, 1.2.3 or 12.03.2024 were cut into
-    # fragments, the short ones dropped (2.718 -> 2.), and 1.º, 1.ª, 1.er, 1.os into "1. º"
+    # fragments, the short ones dropped (2.718 -> 2.), and 1.º, 1.ª, 1.er, 1.os into "1. º". Nor in n.º, n.°, n.os (número)
     _SENT_SPLIT = re.compile(
         rf'(?<=[{_SENT_TERMINATORS}])\s+'
-        rf'|(?<=[{_SENT_TERMINATORS}])(?!(?<=\d[{_SENT_TERMINATORS}])[\dºª\p{{Ll}}])(?=\S)'
+        rf'|(?<=[{_SENT_TERMINATORS}])(?!(?<=\d[{_SENT_TERMINATORS}])[\dºª\p{{Ll}}]|[ºª°]|(?<=(?<!\p{{L}})[Nn]\.)os(?!\p{{L}}))(?=\S)'
     )
 
+    # № is the number abbreviation (№ 7), read as a word by numero2words: never a symbol to strip
     _TEXT_PUNCT = frozenset(
-        punctuation_list_set | {'\'', '-', '/', '%', '$', '&'}
+        punctuation_list_set | {'\'', '-', '/', '%', '$', '&', '№'}
     )
 
     _CHARS_REMOVE_RE = re.compile('[' + re.escape(''.join(chars_remove)) + ']')
@@ -133,7 +134,8 @@ class NonTextFilter:
                       no-space scripts) than this
         aggressive  : also strip bare equations like 'x = y + 3'
         sml_pattern : compiled re.Pattern matching SML tags to preserve
-        lang        : ISO-639-3 code, used only for no-space-script handling.
+        lang        : ISO-639-3 code, used for no-space-script handling and
+                      the number abbreviations (see _split_sentences()).
                       Math symbol preservation is global (see _MATH_KEEP).
         '''
         self.alpha_ratio = alpha_ratio
@@ -142,6 +144,12 @@ class NonTextFilter:
         self.sml_pattern = sml_pattern
         self.lang        = lang
         self._no_space   = lang in self._NO_SPACE_LANGS if lang else None
+        number_words = language_number_words.get(lang, {}) if lang else {}
+        number_abbrs = [number_words[k] for k in ('number_abbr', 'numbers_abbr') if number_words.get(k)]
+        self._number_abbr_re = (
+            re.compile(r'(?<![\p{L}\p{M}\p{N}])(?:' + '|'.join(number_abbrs) + r')')
+            if number_words.get('number') and number_abbrs else None
+        )
 
     def filter(self, text:str)->str:
         if not text:
@@ -204,9 +212,11 @@ class NonTextFilter:
     def _strip_unicode_math(self, s:str)->str:
         ranges = self._MATH_UNICODE_RANGES
         keep   = self._MATH_KEEP
+        punct  = self._TEXT_PUNCT
+        # № sits in the letterlike block with ℝ and ℏ, it is prose (_TEXT_PUNCT)
         return ''.join(
             ch for ch in s
-            if ch in keep or not any(lo <= ord(ch) <= hi for lo, hi in ranges)
+            if ch in keep or ch in punct or not any(lo <= ord(ch) <= hi for lo, hi in ranges)
         )
 
     def _strip_special_chars(self, s:str)->str:
@@ -247,6 +257,24 @@ class NonTextFilter:
         )
         return hits / len(sample) > 0.5
 
+    def _split_sentences(self, text:str)->list:
+        # a number abbreviation never ends a sentence (Nr. 6., No. 5., the Nos. 3–4.): its number, cut off alone,
+        # was dropped as a lone digit and numero2words read "Nr." without it
+        if self._number_abbr_re is None:
+            return self._SENT_SPLIT.split(text)
+        abbr_ends = {m.end() for m in self._number_abbr_re.finditer(text)}
+        if not abbr_ends:
+            return self._SENT_SPLIT.split(text)
+        parts:list = []
+        start = 0
+        for m in self._SENT_SPLIT.finditer(text):
+            if m.start() in abbr_ends:
+                continue
+            parts.append(text[start:m.start()])
+            start = m.end()
+        parts.append(text[start:])
+        return parts
+
     def _filter_sentences(self, text:str)->str:
         kept:list = []
         punct = self._TEXT_PUNCT
@@ -255,7 +283,7 @@ class NonTextFilter:
             self._no_space if self._no_space is not None
             else self._detect_no_space(text)
         )
-        for sent in self._SENT_SPLIT.split(text):
+        for sent in self._split_sentences(text):
             s = sent.strip() if sent else ''
             if not s:
                 continue
