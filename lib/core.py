@@ -2224,6 +2224,8 @@ def filter_blocks(session_id:str, idx:int, doc:EpubHtml, stanza_nlp:Pipeline, is
             text = range2words(text, lang)
             text = currency2words(text, lang, lang_iso1, is_num2words_compat)
             text = percent2words(text, lang)
+            # decades before years and numbers: 1960s is a decade, not 1960 with an "s" left over
+            text = decade2words(text, lang, lang_iso1, is_num2words_compat)
             if stanza_nlp:
                 msg = legends['msg_converting_dates']
                 print(msg)
@@ -2296,6 +2298,11 @@ def filter_blocks(session_id:str, idx:int, doc:EpubHtml, stanza_nlp:Pipeline, is
         error = f'filter_blocks() error: {e}'
         DependencyError(error)
         return None
+
+def get_sentence_max_chars(lang:str)->int:
+    # the longest sentence (SML tags excluded) a TTS engine is given: get_sentences() never merges beyond it and
+    # the sentence edit (lib/gradio.py) refuses a longer one, one bound for both so a split sentence can always be saved back
+    return int(language_mapping[lang]['max_chars'] / 1.5)
 
 def get_sentences(session_id:str, text:str)->list|None:
     progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
@@ -2604,7 +2611,9 @@ def get_sentences(session_id:str, text:str)->list|None:
         # Merge orphan-short sentences. A sentence below max_chars/2 is "too short";
         # absorb it into the previous (preferred) or next sentence when that fits.
         merge_threshold = max_chars // 2
-        merge_ceiling   = max_chars + max_chars // 2   # max_chars + overhead of max_chars/2
+        # max_chars + overhead of max_chars/2, capped by the sentence edit limit: a merge up to max_chars * 1.5
+        # (lang max_chars / 1.33) went past it, and that sentence could not be saved back even unchanged
+        merge_ceiling   = min(max_chars + max_chars // 2, get_sentence_max_chars(lang))
         merged_list = []
         i = 0
         n = len(final_list)
@@ -2884,6 +2893,37 @@ def year2words(year_str:str, lang:str, lang_iso1:str, is_num2words_compat:bool)-
         print(error)
         # keep the original text, re.sub() callers cannot take a bool
         return year_str
+
+def decade2words(text:str, lang:str, lang_iso1:str, is_num2words_compat:bool)->str:
+    # a decade with the language suffix (1960s, 1960's, '60s / 1960er, 60er) is read as a year with its suffix spoken
+    # (nineteen sixties, sixties / neunzehnhundertsechziger, sechziger). Left to the other conversions, \b\d{4}\b never
+    # sees 1960s and the cardinal reading keeps the suffix glued: one thousand, nine hundred and sixtys
+    decade = language_decade_suffixes.get(lang)
+    if not decade or not is_num2words_compat:
+        return text
+    new_lang_iso1 = (lang_iso1 or 'en').replace('zh', 'zh_CN')
+    decade_re = re.compile(
+        r'(?<!' + number_glue_class + r')(?<![.,])'
+        r'(?:(1[1-9]\d0|20\d0)|[\'’‘]?([1-9]0))'
+        r'(?:' + decade['suffix'] + r')'
+        r'(?!' + number_glue_class + r')',
+        re.IGNORECASE
+    )
+
+    def _repl(m:re.Match)->str:
+        try:
+            if m.group(1):
+                words = num2words(int(m.group(1)), to='year', lang=new_lang_iso1)
+            else:
+                words = num2words(int(m.group(2)), lang=new_lang_iso1)
+        except Exception:
+            return m.group(0)
+        for ending, spoken in decade['endings'].items():
+            if words.endswith(ending):
+                return words[:len(words) - len(ending)] + spoken
+        return words
+
+    return decade_re.sub(_repl, text)
 
 def clock2words(text:str, lang:str, lang_iso1:str, tts_engine:str, is_num2words_compat:bool)->str:
 

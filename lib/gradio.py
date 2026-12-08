@@ -2156,8 +2156,13 @@ def build_interface(args:dict)->gr.Blocks:
                         lang = session['language']
                         if session.get('translate_enabled') and session.get('translate'):
                             lang = session['translate']
-                        max_chars = int(language_mapping[lang]['max_chars'] / 1.5)
+                        max_chars = get_sentence_max_chars(lang)
                         sentence_len = len(' '.join(SML_TAG_PATTERN.sub('', text).split()))
+                        # a sentence split longer by a former conversion can still be edited up to its own length
+                        sentence_idx = session.get('audiobook_edit_sentence_idx')
+                        sentences = block.get('sentences', []) if block else []
+                        if sentence_idx is not None and sentence_idx < len(sentences):
+                            max_chars = max(max_chars, len(' '.join(SML_TAG_PATTERN.sub('', str(sentences[sentence_idx])).split())))
                         if session['status'] not in [status_tags['READY'], status_tags['END']]:
                             error = _lock_error(session_id)
                         elif block is None or not session.get('process_dir'):

@@ -99,6 +99,14 @@ language_number_words = {
     "swh": {"percent": "asilimia", "range": "hadi", "percent_before": True},
 }
 
+# decades written with a suffix (1960s, 1960's, '60s / 1960er, 60er): the year (or the two digits decade) is read with
+# its year reading, then its ending is replaced by the first matching key of "endings" ("" matches any ending),
+# i.e. nineteen sixty -> nineteen sixties, nineteen hundred -> nineteen hundreds, sechzig -> sechziger
+language_decade_suffixes = {
+    "eng": {"suffix": r"['’]?s", "endings": {"y": "ies", "": "s"}},
+    "deu": {"suffix": r"['’]?er", "endings": {"": "er"}},
+}
+
 # currency symbols read with num2words to='currency' (i.e. $1,000 -> one thousand dollars)
 currency_symbols = {'US$': 'USD', 'R$': 'BRL', '$': 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', '₹': 'INR', '₽': 'RUB', '₩': 'KRW', '₪': 'ILS'}
 
