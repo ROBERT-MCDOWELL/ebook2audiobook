@@ -1712,7 +1712,8 @@ def build_interface(args:dict)->gr.Blocks:
                         voice_dir = session.get('voice_dir') if session and session.get('id', False) else None
                         if voice_dir and os.path.isdir(voice_dir):
                             with os.scandir(voice_dir) as entries:
-                                voice_count = sum(1 for e in entries if e.is_file() and e.name.lower().endswith('.wav'))
+                                # same files _update_gr_voice_list offers: top level *.wav, no hidden name
+                                voice_count = sum(1 for e in entries if e.is_file() and e.name.endswith('.wav') and not e.name.startswith('.'))
                         if voice_count >= max_custom_voices:
                             error = legends['error_max_custom_voices'].format(max=max_custom_voices)
                             state['type'] = 'warning'
@@ -2746,10 +2747,13 @@ def build_interface(args:dict)->gr.Blocks:
                         voice_dir = os.path.join(voices_dir, '__sessions', f'voice-{session_id}', language)
                         session['voice_dir'] = voice_dir
                         os.makedirs(voice_dir, exist_ok=True)
+                        # uploads land at the top of voice_dir only: its sub dirs are the extractor's scratch
+                        # .e2a_voice_* (work.wav, proc.wav, htdemucs/vocals.wav, left behind by a crash) and bark's
+                        # npz caches, never a voice to offer
                         options += [
                             (os.path.splitext(f.name)[0], str(f))
-                            for f in Path(voice_dir).rglob(file_pattern)
-                            if f.is_file()
+                            for f in Path(voice_dir).glob(file_pattern)
+                            if f.is_file() and not f.name.startswith('.')
                         ]
                         if session.get('custom_model_dir'):
                             options.extend(
