@@ -1705,8 +1705,15 @@ def build_interface(args:dict)->gr.Blocks:
                     state = {}
                     if f is not None:
                         session = context.get_session(session_id)
-                        voice_count = len(session.get('voice_options') or []) if session and session.get('id', False) else 0
-                        if voice_count > max_custom_voices:
+                        # only the user's uploads count: voice_options also holds the built-in and engine voices
+                        # (voices/eng alone has thousands). Uploads land at the top of voice_dir, the extractor's
+                        # scratch .e2a_voice_* dirs hold work wavs and must not count
+                        voice_count = 0
+                        voice_dir = session.get('voice_dir') if session and session.get('id', False) else None
+                        if voice_dir and os.path.isdir(voice_dir):
+                            with os.scandir(voice_dir) as entries:
+                                voice_count = sum(1 for e in entries if e.is_file() and e.name.lower().endswith('.wav'))
+                        if voice_count >= max_custom_voices:
                             error = legends['error_max_custom_voices'].format(max=max_custom_voices)
                             state['type'] = 'warning'
                             state['msg'] = error
