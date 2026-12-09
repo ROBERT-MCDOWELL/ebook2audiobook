@@ -2756,10 +2756,13 @@ def build_interface(args:dict)->gr.Blocks:
                             if f.is_file() and not f.name.startswith('.')
                         ]
                         if session.get('custom_model_dir'):
+                            # a model's voice is <engine>/<model>/<model>.wav: no hidden part on the way, the
+                            # extractor's scratch .e2a_voice_* in a model dir (ref.wav extraction) holds work wavs
+                            custom_model_dir = Path(session['custom_model_dir'])
                             options.extend(
                                 (f.stem, str(f))
-                                for f in Path(session['custom_model_dir']).rglob('*.wav')
-                                if f.is_file()
+                                for f in custom_model_dir.rglob('*.wav')
+                                if f.is_file() and not any(p.startswith('.') for p in f.relative_to(custom_model_dir).parts)
                             )
                         if session['tts_engine'] in tts_engines_with_inner_speaker:
                             options = [(legends['gr_voice_list_default'], None)] + sorted(options, key=lambda x: x[0].lower())
