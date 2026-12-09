@@ -44,7 +44,7 @@ from pypinyin import pinyin, Style
 from lib.classes.subprocess_pipe import SubprocessPipe
 from lib.classes.bug_reporter import bug_reporter
 from lib.classes.vram_detector import VRAMDetector
-from lib.classes.voice_extractor import VoiceExtractor
+from lib.classes.voice_extractor import VoiceExtractor, delete_stale_voice_scratch
 from lib.classes.non_text_filter import NonTextFilter
 #from lib.classes.redirect_console import RedirectConsole
 from lib.classes.argos_translator import ArgosTranslator
@@ -5367,6 +5367,10 @@ def delete_unused_tmp_dirs(session_id:str, output_dir:str, days:int)->None:
                             except Exception as e:
                                 error = legends['error_deleting'].format(path=full_dir_path, e=e)
                                 print(error)
+        # this session's voice scratch a crashed or killed VoiceExtractor run left behind, in its voices (every
+        # language) and in its custom models (ref.wav extraction): an expired dir above went whole
+        delete_stale_voice_scratch(os.path.join(voices_dir, '__sessions', f'voice-{session_id}'))
+        delete_stale_voice_scratch(os.path.join(models_dir, '__sessions', f'model-{session_id}'))
 
 def cuda_arch_error()->str|None:
     # the installed CUDA torch has kernels for this GPU: its own SASS (sm_XY runs on the same major, minor XY or above)
