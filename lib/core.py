@@ -7,7 +7,7 @@
 
 import argparse, asyncio, csv, difflib, errno, fnmatch, sqlite3, hashlib, io, json, math, os, gc
 import functools, random, shutil, subprocess, sys, tempfile, threading, time, uvicorn, copy, base64, posixpath
-import traceback, socket, unicodedata, codecs, urllib.request, uuid, zipfile, multiprocessing, ipaddress
+import traceback, socket, unicodedata, codecs, urllib.request, uuid, zipfile, multiprocessing, ipaddress, platform
 import ebooklib, psutil, requests, stanza, importlib, queue, pykakasi
 import regex as re, gradio as gr
 
@@ -5398,11 +5398,27 @@ def cuda_arch_error()->str|None:
     except Exception:
         return None
 
+def get_platform_package_prefixes()->tuple:
+    # the native server package names of this OS and architecture (zonos2 / zonos3 "packages"), as the engines pick
+    # them: an x64 Python under emulation on arm64 reports AMD64 and takes the x64 packages
+    arm = platform.machine().lower() in (archs['AARCH64'], archs['ARM64'])
+    if sys.platform == systems['LINUX']:
+        return ('linux-aarch64', 'jetson') if arm else ('linux-x64',)
+    if sys.platform == systems['WINDOWS']:
+        return ('windows-arm64',) if arm else ('windows-x64',)
+    if sys.platform == systems['MACOS']:
+        return ('macos-arm64',) if arm else ('macos-x86_64',)
+    return ()
+
 def get_compatible_tts_engines(language:str)->list[str]:
+    # the engines speaking language that this machine can run: one with native server packages (zonos2, zonos3) needs
+    # one of them on for this OS and architecture (Windows arm64: off until published), else it is not offered
+    prefixes = get_platform_package_prefixes()
     return [
         engine
         for engine, cfg in default_engine_settings.items()
         if language in cfg.get('languages', {})
+        and (not cfg.get('packages') or any(name.startswith(prefixes) and package.get('enabled', True) for name, package in cfg['packages'].items()))
     ]
 
 def get_compatible_devices(tts_engine:str)->list[tuple]:
