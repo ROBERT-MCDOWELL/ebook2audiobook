@@ -226,7 +226,7 @@ audiocpp_packages = {
 # that release) skips the older packages: audiocpp_version for the official ones, audiocpp_own_version for e2a's own
 # builds, whose urls carry no version. Bump audiocpp_own_version once they are republished from a newer tag: the
 # install record names the version, so the copies already installed are downloaded again
-audiocpp_own_version = '0.9.7'
+audiocpp_own_version = '0.9.8'
 for _acpp_package in audiocpp_packages.values():
     _acpp_package.setdefault('version', audiocpp_version if _acpp_package['urls'][0].startswith(audiocpp_release) else audiocpp_own_version)
 # reference transcripts for the engines whose cloning takes one (ref_text below): transcribed once per voice clip by this
