@@ -261,10 +261,10 @@ default_engine_settings = {
             "windows-x64-cpu-avx2": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos2/zonos2-server-windows-x64-cpu-avx2.zip", "gpu": False, "cpu_flags": ["avx2", "fma", "f16c", "bmi2"]},
             "windows-x64-cpu-sse42": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos2/zonos2-server-windows-x64-cpu-sse42.zip", "gpu": False, "cpu_flags": ["sse4_2"]},
             # Windows arm64 (Snapdragon): py-pkg's build-zonos2.cmd on a Windows arm64 machine, clang-cl; CPU part
-            # ARMv8.0, ARMv8.2 + dotprod + fp16 for -cpu-v82
-            "windows-arm64-vulkan": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos2/zonos2-server-windows-arm64-vulkan.zip", "gpu": True},
-            "windows-arm64-cpu-v82": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos2/zonos2-server-windows-arm64-cpu-v82.zip", "gpu": False, "cpu_flags": ["asimddp", "asimdhp"]},
-            "windows-arm64-cpu": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos2/zonos2-server-windows-arm64-cpu.zip", "gpu": False},
+            # ARMv8.0, ARMv8.2 + dotprod + fp16 for -cpu-v82. Off until published
+            "windows-arm64-vulkan": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos2/zonos2-server-windows-arm64-vulkan.zip", "gpu": True, "enabled": False},
+            "windows-arm64-cpu-v82": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos2/zonos2-server-windows-arm64-cpu-v82.zip", "gpu": False, "cpu_flags": ["asimddp", "asimdhp"], "enabled": False},
+            "windows-arm64-cpu": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos2/zonos2-server-windows-arm64-cpu.zip", "gpu": False, "enabled": False},
             "macos-arm64": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos2/zonos2-server-macos-arm64.tar.gz", "gpu": True, "macos_min": 11},
             "macos-arm64-cpu": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos2/zonos2-server-macos-arm64.tar.gz", "gpu": False, "macos_min": 11},
             "macos-arm64-metal": {"url": "https://github.com/Zyphra/zonos2.cpp/releases/latest/download/zonos2-macos-arm64-metal.tar.gz", "gpu": True, "macos_min": 15},
@@ -324,10 +324,10 @@ default_engine_settings = {
             "windows-x64-cpu-avx2": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos3/zonos3-server-windows-x64-cpu-avx2.zip", "gpu": False, "cpu_flags": ["avx2", "fma", "f16c", "bmi2"]},
             "windows-x64-cpu-sse42": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos3/zonos3-server-windows-x64-cpu-sse42.zip", "gpu": False, "cpu_flags": ["sse4_2"]},
             # Windows arm64 (Snapdragon): py-pkg's build-zonos3.cmd on a Windows arm64 machine, clang-cl; CPU part
-            # ARMv8.0, ARMv8.2 + dotprod + fp16 for -cpu-v82
-            "windows-arm64-vulkan": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos3/zonos3-server-windows-arm64-vulkan.zip", "gpu": True},
-            "windows-arm64-cpu-v82": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos3/zonos3-server-windows-arm64-cpu-v82.zip", "gpu": False, "cpu_flags": ["asimddp", "asimdhp"]},
-            "windows-arm64-cpu": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos3/zonos3-server-windows-arm64-cpu.zip", "gpu": False},
+            # ARMv8.0, ARMv8.2 + dotprod + fp16 for -cpu-v82. Off until published
+            "windows-arm64-vulkan": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos3/zonos3-server-windows-arm64-vulkan.zip", "gpu": True, "enabled": False},
+            "windows-arm64-cpu-v82": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos3/zonos3-server-windows-arm64-cpu-v82.zip", "gpu": False, "cpu_flags": ["asimddp", "asimdhp"], "enabled": False},
+            "windows-arm64-cpu": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos3/zonos3-server-windows-arm64-cpu.zip", "gpu": False, "enabled": False},
             "macos-arm64": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos3/zonos3-server-macos-arm64.tar.gz", "gpu": True, "macos_min": 11},
             "macos-arm64-cpu": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos3/zonos3-server-macos-arm64.tar.gz", "gpu": False, "macos_min": 11},
             "macos-x86_64-vulkan": {"url": "https://github.com/ROBERT-MCDOWELL/py-pkg/releases/download/zonos3/zonos3-server-macos-x86_64-vulkan.tar.gz", "gpu": True, "macos_min": 12},
