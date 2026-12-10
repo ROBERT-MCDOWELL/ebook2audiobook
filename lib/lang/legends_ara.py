@@ -672,6 +672,7 @@ legends = {
     'gr_theme': 'الموضوع',
     'gr_tooltips': 'تلميحات',
     'tooltip_gr_voice_play': 'تشغيل الصوت المحدد',
+    'tooltip_gr_voice_pause': 'إيقاف الصوت المحدد مؤقتًا',
     'tooltip_gr_voice_del_btn': 'حذف الصوت المحدد',
     'tooltip_gr_custom_model_del_btn': 'حذف النموذج المخصص المحدد',
     'tooltip_gr_session_switch_btn': 'تبديل الجلسة: انقر لإدخال معرّف جلسة آخر، ثم انقر مجدداً لتحميلها',

@@ -672,6 +672,7 @@ legends = {
     'gr_theme': 'Theme',
     'gr_tooltips': 'Tooltips',
     'tooltip_gr_voice_play': 'Ausgewählte Stimme abspielen',
+    'tooltip_gr_voice_pause': 'Ausgewählte Stimme pausieren',
     'tooltip_gr_voice_del_btn': 'Ausgewählte Stimme löschen',
     'tooltip_gr_custom_model_del_btn': 'Ausgewähltes eigenes Modell löschen',
     'tooltip_gr_session_switch_btn': 'Sitzung wechseln: klicken, um eine andere Sitzungs-ID einzugeben, dann erneut klicken, um sie zu laden',

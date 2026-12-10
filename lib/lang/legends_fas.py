@@ -672,6 +672,7 @@ legends = {
     'gr_theme': 'پوسته',
     'gr_tooltips': 'راهنمای ابزار',
     'tooltip_gr_voice_play': 'پخش صدای انتخاب‌شده',
+    'tooltip_gr_voice_pause': 'مکث صدای انتخاب‌شده',
     'tooltip_gr_voice_del_btn': 'حذف صدای انتخاب‌شده',
     'tooltip_gr_custom_model_del_btn': 'حذف مدل سفارشی انتخاب‌شده',
     'tooltip_gr_session_switch_btn': 'تغییر نشست: برای وارد کردن شناسه نشست دیگر کلیک کنید، سپس برای بارگیری دوباره کلیک کنید',

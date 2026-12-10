@@ -672,6 +672,7 @@ legends = {
     'gr_theme': 'इंडेफिनिट',
     'gr_tooltips': 'टूलटिप',
     'tooltip_gr_voice_play': 'चुनी गई आवाज़ चलाएँ',
+    'tooltip_gr_voice_pause': 'चुनी गई आवाज़ रोकें',
     'tooltip_gr_voice_del_btn': 'चुनी गई आवाज़ हटाएँ',
     'tooltip_gr_custom_model_del_btn': 'चुना गया कस्टम मॉडल हटाएँ',
     'tooltip_gr_session_switch_btn': 'सत्र बदलें: दूसरी सत्र ID डालने के लिए क्लिक करें, फिर लोड करने के लिए दोबारा क्लिक करें',

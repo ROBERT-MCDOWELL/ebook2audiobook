@@ -672,6 +672,7 @@ legends = {
     'gr_theme': 'Téma',
     'gr_tooltips': 'Súgók',
     'tooltip_gr_voice_play': 'A kiválasztott hang lejátszása',
+    'tooltip_gr_voice_pause': 'A kiválasztott hang szüneteltetése',
     'tooltip_gr_voice_del_btn': 'A kiválasztott hang törlése',
     'tooltip_gr_custom_model_del_btn': 'A kiválasztott egyéni modell törlése',
     'tooltip_gr_session_switch_btn': 'Munkamenet váltása: kattintson egy másik munkamenet-azonosító megadásához, majd kattintson újra a betöltéshez',

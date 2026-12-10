@@ -672,6 +672,7 @@ legends = {
     'gr_theme': 'தீம்',
     'gr_tooltips': 'உதவிக் குறிப்புகள்',
     'tooltip_gr_voice_play': 'தேர்ந்தெடுத்த குரலை இயக்கு',
+    'tooltip_gr_voice_pause': 'தேர்ந்தெடுத்த குரலை இடைநிறுத்து',
     'tooltip_gr_voice_del_btn': 'தேர்ந்தெடுத்த குரலை நீக்கு',
     'tooltip_gr_custom_model_del_btn': 'தேர்ந்தெடுத்த தனிப்பயன் மாதிரியை நீக்கு',
     'tooltip_gr_session_switch_btn': 'அமர்வை மாற்று: வேறு அமர்வு ID ஐ உள்ளிட கிளிக் செய்து, ஏற்ற மீண்டும் கிளிக் செய்யவும்',

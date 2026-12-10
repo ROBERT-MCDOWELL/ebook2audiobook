@@ -672,6 +672,7 @@ legends = {
     'gr_theme': 'Theme',
     'gr_tooltips': 'Tooltips',
     'tooltip_gr_voice_play': 'Play the selected voice',
+    'tooltip_gr_voice_pause': 'Pause the selected voice',
     'tooltip_gr_voice_del_btn': 'Delete the selected voice',
     'tooltip_gr_custom_model_del_btn': 'Delete the selected custom model',
     'tooltip_gr_session_switch_btn': 'Switch session: click to enter another session ID, then click again to load it',

@@ -672,6 +672,7 @@ legends = {
     'gr_theme': 'Tema',
     'gr_tooltips': 'Suggerimenti',
     'tooltip_gr_voice_play': 'Riproduci la voce selezionata',
+    'tooltip_gr_voice_pause': 'Metti in pausa la voce selezionata',
     'tooltip_gr_voice_del_btn': 'Elimina la voce selezionata',
     'tooltip_gr_custom_model_del_btn': 'Elimina il modello personalizzato selezionato',
     'tooltip_gr_session_switch_btn': 'Cambia sessione: fai clic per inserire un altro ID di sessione, poi fai di nuovo clic per caricarla',

@@ -672,6 +672,7 @@ legends = {
     'gr_theme': 'Tema',
     'gr_tooltips': 'Pitulung',
     'tooltip_gr_voice_play': 'Puter swara sing dipilih',
+    'tooltip_gr_voice_pause': 'Mandhegake sedhela swara sing dipilih',
     'tooltip_gr_voice_del_btn': 'Busak swara sing dipilih',
     'tooltip_gr_custom_model_del_btn': 'Busak model kustom sing dipilih',
     'tooltip_gr_session_switch_btn': 'Ganti sesi: klik kanggo nglebokake ID sesi liya, banjur klik manèh kanggo mbukak',

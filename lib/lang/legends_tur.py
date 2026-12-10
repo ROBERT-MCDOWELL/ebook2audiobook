@@ -672,6 +672,7 @@ legends = {
     'gr_theme': 'Tema',
     'gr_tooltips': 'İpuçları',
     'tooltip_gr_voice_play': 'Seçilen sesi oynat',
+    'tooltip_gr_voice_pause': 'Seçilen sesi duraklat',
     'tooltip_gr_voice_del_btn': 'Seçilen sesi sil',
     'tooltip_gr_custom_model_del_btn': 'Seçilen özel modeli sil',
     'tooltip_gr_session_switch_btn': 'Oturum değiştir: başka bir oturum kimliği girmek için tıklayın, ardından yüklemek için yeniden tıklayın',

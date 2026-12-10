@@ -672,6 +672,7 @@ legends = {
     'gr_theme': 'テーマ',
     'gr_tooltips': 'ツールチップ',
     'tooltip_gr_voice_play': '選択した音声を再生',
+    'tooltip_gr_voice_pause': '選択した音声を一時停止',
     'tooltip_gr_voice_del_btn': '選択した音声を削除',
     'tooltip_gr_custom_model_del_btn': '選択したカスタムモデルを削除',
     'tooltip_gr_session_switch_btn': 'セッションの切り替え: クリックして別のセッション ID を入力し、もう一度クリックして読み込みます',

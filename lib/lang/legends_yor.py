@@ -672,6 +672,7 @@ legends = {
     'gr_theme': 'Àkòrí',
     'gr_tooltips': 'Àlàyé kúkúrú',
     'tooltip_gr_voice_play': 'Ẹ gbọ́ ohùn tí ẹ yàn',
+    'tooltip_gr_voice_pause': 'Ẹ dá ohùn tí ẹ yàn dúró díẹ̀',
     'tooltip_gr_voice_del_btn': 'Pa ohùn tí ẹ yàn rẹ́',
     'tooltip_gr_custom_model_del_btn': 'Pa àwòṣe àdáni tí ẹ yàn rẹ́',
     'tooltip_gr_session_switch_btn': 'Yí ìgbà ìlò padà: tẹ láti kọ ìdánimọ̀ ìgbà ìlò mìíràn, lẹ́yìn náà tẹ̀ ẹ́ lẹ́ẹ̀kan sí i láti ṣí i',

@@ -1346,7 +1346,7 @@ def build_interface(args:dict)->gr.Blocks:
                             gr.update(value=session.get('ui_language') or system_language),
                             gr.update(label=legends['gr_theme']),
                             gr.update(label=legends['gr_tooltips'], value=bool(session.get('tooltips'))),
-                            gr.update(value={elem_id: legends[f'tooltip_{elem_id}'] for elem_id in tooltips_buttons} | {f'block_voice_play_{i}': legends['tooltip_gr_voice_play'] for i in range(page_size)}),
+                            gr.update(value={'labels': {elem_id: legends[f'tooltip_{elem_id}'] for elem_id in tooltips_buttons} | {f'block_voice_play_{i}': legends['tooltip_gr_voice_play'] for i in range(page_size)}, 'pause': {elem_id: legends['tooltip_gr_voice_pause'] for elem_id in tooltips_play_buttons}}),
                             gr.update(value={'ids': upload_text_files, 'drop_file': legends['gr_upload_drop_file'], 'or': legends['gr_upload_or'], 'click_to_upload': legends['gr_upload_click_to_upload']}),
                         )
                 except Exception as e:
@@ -4191,13 +4191,22 @@ def build_interface(args:dict)->gr.Blocks:
                 'gr_convert_btn', 'gr_abs_search_btn', 'gr_abs_upload_btn', 'gr_blocks_back_btn', 'gr_blocks_next_btn',
                 'gr_blocks_cancel_btn', 'gr_blocks_confirm_btn'
             ]
+            # the ▶ toggled to ⏸ while its voice plays (header.js): its accessible name and tooltip read the pause legend then
+            tooltips_play_buttons = ['gr_voice_play'] + [f'block_voice_play_{i}' for i in range(page_size)]
             tooltips_js = r'''(enabled,data)=>{
-                window.gr_tooltips_state={enabled:!!enabled,data:data||{}};
+                window.gr_tooltips_state={enabled:!!enabled,data:data?.labels||{},pause:data?.pause||{}};
+                // the label of a button by its playback state: the observer below runs on each ▶ ⏸ swap, so the Pause name stays
+                const label_of=(id,btn)=>{
+                    const state=window.gr_tooltips_state;
+                    const pause=state?.pause?.[id];
+                    return (pause&&btn?.textContent.trim()==='⏸')?pause:state?.data?.[id];
+                };
                 const applyAccessibleNames=()=>{
                     const labels=window.gr_tooltips_state?.data||{};
-                    for(const [id,label] of Object.entries(labels)){
+                    for(const id of Object.keys(labels)){
                         const root=document.getElementById(id);
                         const btn=root?.matches('button')?root:root?.querySelector('button');
+                        const label=label_of(id,btn);
                         if(btn&&typeof label==='string'&&label.trim()){
                             if(btn.getAttribute('aria-label')!==label){
                                 btn.setAttribute('aria-label',label);
@@ -4230,7 +4239,7 @@ def build_interface(args:dict)->gr.Blocks:
                     const btn=target.closest('button');
                     if(!btn){return null;}
                     for(let el=btn;el&&el!==document.body;el=el.parentElement){
-                        if(el.id&&state.data[el.id]){return [btn,state.data[el.id]];}
+                        if(el.id&&state.data[el.id]){return [btn,label_of(el.id,btn)];}
                     }
                     return null;
                 };

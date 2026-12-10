@@ -672,6 +672,7 @@ legends = {
     'gr_theme': '@ title: column',
     'gr_tooltips': 'టూల్‌టిప్‌లు',
     'tooltip_gr_voice_play': 'ఎంచుకున్న స్వరాన్ని ప్లే చేయండి',
+    'tooltip_gr_voice_pause': 'ఎంచుకున్న స్వరాన్ని పాజ్ చేయండి',
     'tooltip_gr_voice_del_btn': 'ఎంచుకున్న స్వరాన్ని తొలగించండి',
     'tooltip_gr_custom_model_del_btn': 'ఎంచుకున్న కస్టమ్ మోడల్‌ను తొలగించండి',
     'tooltip_gr_session_switch_btn': 'సెషన్ మార్చండి: మరో సెషన్ IDని నమోదు చేయడానికి క్లిక్ చేసి, లోడ్ చేయడానికి మళ్లీ క్లిక్ చేయండి',

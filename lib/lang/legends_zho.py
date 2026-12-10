@@ -672,6 +672,7 @@ legends = {
     'gr_theme': '主题',
     'gr_tooltips': '工具提示',
     'tooltip_gr_voice_play': '播放所选语音',
+    'tooltip_gr_voice_pause': '暂停所选语音',
     'tooltip_gr_voice_del_btn': '删除所选语音',
     'tooltip_gr_custom_model_del_btn': '删除所选自定义模型',
     'tooltip_gr_session_switch_btn': '切换会话：点击后输入另一个会话 ID，再次点击即可加载',

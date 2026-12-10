@@ -672,6 +672,7 @@ legends = {
     'gr_theme': '테마',
     'gr_tooltips': '도움말 풍선',
     'tooltip_gr_voice_play': '선택한 음성 재생',
+    'tooltip_gr_voice_pause': '선택한 음성 일시 정지',
     'tooltip_gr_voice_del_btn': '선택한 음성 삭제',
     'tooltip_gr_custom_model_del_btn': '선택한 사용자 지정 모델 삭제',
     'tooltip_gr_session_switch_btn': '세션 전환: 클릭하여 다른 세션 ID를 입력한 다음 다시 클릭하여 불러옵니다',

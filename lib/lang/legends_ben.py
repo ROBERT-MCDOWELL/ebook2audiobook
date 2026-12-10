@@ -672,6 +672,7 @@ legends = {
     'gr_theme': 'থিম',
     'gr_tooltips': 'টুলটিপ',
     'tooltip_gr_voice_play': 'নির্বাচিত কণ্ঠস্বর চালান',
+    'tooltip_gr_voice_pause': 'নির্বাচিত কণ্ঠস্বর সাময়িকভাবে থামান',
     'tooltip_gr_voice_del_btn': 'নির্বাচিত কণ্ঠস্বর মুছুন',
     'tooltip_gr_custom_model_del_btn': 'নির্বাচিত কাস্টম মডেল মুছুন',
     'tooltip_gr_session_switch_btn': 'সেশন বদলান: অন্য সেশন ID লিখতে ক্লিক করুন, তারপর লোড করতে আবার ক্লিক করুন',

@@ -672,6 +672,7 @@ legends = {
     'gr_theme': 'Tema',
     'gr_tooltips': 'Keterangan alat',
     'tooltip_gr_voice_play': 'Putar suara yang dipilih',
+    'tooltip_gr_voice_pause': 'Jeda suara yang dipilih',
     'tooltip_gr_voice_del_btn': 'Hapus suara yang dipilih',
     'tooltip_gr_custom_model_del_btn': 'Hapus model kustom yang dipilih',
     'tooltip_gr_session_switch_btn': 'Ganti sesi: klik untuk memasukkan ID sesi lain, lalu klik lagi untuk memuatnya',
