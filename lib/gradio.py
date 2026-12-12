@@ -755,8 +755,8 @@ def build_interface(args:dict)->gr.Blocks:
                                 interactive=True
                             )
                             acc_reset_btn.click(
-                                fn=lambda session, _i=i: _click_reset_block(session, _i),
-                                inputs=[gr_session],
+                                fn=lambda session_id, page, _i=i: _click_reset_block(session_id, page, _i),
+                                inputs=[gr_session, gr_blocks_page],
                                 outputs=[acc_text]
                             )
                             # the ▶ runs no event: header.js click_block_voice_play() plays the sample of the block (gr_blocks_voice_data
@@ -3827,11 +3827,14 @@ def build_interface(args:dict)->gr.Blocks:
                 n = len(blocks_components_flat) + 1
                 return tuple(gr.update() for _ in range(9 + n + 2))
 
-            def _click_reset_block(session_id:str, block_id:int)->dict:
+            def _click_reset_block(session_id:str, page:int, slot:int)->dict:
+                # slot: the block on the page, the block itself is page * page_size + slot
                 session = context.get_session(session_id)
                 if session and session.get('id', False):
-                    text = session['blocks_orig']['blocks'][block_id]['text']
-                    return gr.update(value=text)
+                    blocks = session['blocks_orig'].get('blocks', [])
+                    idx = int(page or 0) * page_size + slot
+                    if idx < len(blocks):
+                        return gr.update(value=blocks[idx]['text'])
                 return gr.update()
 
             def _collect_page(page:int, blocks:list[dict], *args)->list[dict]:
