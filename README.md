@@ -103,6 +103,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
   - [Preload models for offline installs](#preload-models)
   - [Translate ebooks out of e2a](#translate-ebooks)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
+  - [Turn a chapter into a videobook](#ebook2videobook)
   
 - [Cloned Voices](#cloned-voices)
 - [Fine Tuned TTS models](#fine-tuned-tts-models) 
@@ -745,6 +746,100 @@ examples:
   check_audiobook_hallucinations.py audiobooks/cli/book.m4b
   check_audiobook_hallucinations.py audiobooks/cli/book.m4b --language fra --device cuda
   check_audiobook_hallucinations.py audiobooks/cli
+```
+
+<a id="ebook2videobook"></a>
+### Turn a chapter into a videobook: `tools/ebook2videobook/ebook2videobook.py` (prototype)
+Makes an mp4 of one chapter: one voice per character, one picture per shot with a slow zoom or pan, soft subtitles.
+It needs [Ollama](https://ollama.com) running on the same machine (or `--ollama_url`), everything else is installed or
+downloaded on first use.
+   1. The Ollama model lists the characters and the places, and tells who says each quoted text (`“…”`, `«…»`, `„…“`,
+      `「…」` or a dialogue starting with a dash). It only picks names from lists: it never writes the text that is read.
+   2. Each character gets a voice of `voices/` of its age and gender, given to e2a as a `[voice:…]` tag. e2a speaks the chapter
+      with the engine of `--tts_engine` (tried with XTTS only): the options this tool does not know (`--speed`,
+      `--temperature`...) are given to e2a.
+   3. The Ollama model cuts the chapter into shots of `--min_shot` to `--max_shot` seconds and describes their pictures.
+   4. A local image model draws them: `flux2-klein`
+      ([FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), about 16 GB) draws a portrait of each
+      character first and keeps its face and clothes in every picture, `dreamshaper-lcm`
+      ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), about 5 GB) is for small machines, plainer and
+      without that.
+   5. ffmpeg puts it all together.
+
+Every step is saved in the work folder (`audiobooks/videobooks/<ebook>_chapter<number>/`) as `characters.json`,
+`speakers.json`, `voices.json` and `shots.json`: correct a speaker, a voice, a look or a picture in their `result`, start
+the same command again and only what follows is redone. `--stop_after speakers` or `--stop_after shots` stops there to do it.
+   - **Linux/MacOS**
+     ```bash
+     ./python_env/bin/python tools/ebook2videobook/ebook2videobook.py ebooks/book.epub --chapter 3
+     ```
+   - **Windows**
+     ```bash
+     python_env\Scripts\python.exe tools\ebook2videobook\ebook2videobook.py ebooks\book.epub --chapter 3
+     ```
+   - A thought without quotes is read by the narrator. A quote nobody is found for is too.
+   - In a dialogue starting with a dash (French, Spanish...), the "said he" on the same line is read by the character's voice.
+   - **Speed**: on 4 CPU cores, a chapter of 1 minute 43 took about 5 minutes of Ollama, 6 of XTTS, and 1 to 3 per picture with
+     `flux2-klein`, 15 seconds with `dreamshaper-lcm`. A GPU is the way for a real chapter.
+
+```bash
+usage: ebook2videobook.py [-h] [-c CHAPTER] [--list_chapters] [-l LANGUAGE] [--voice VOICE]
+                          [--tts_engine TTS_ENGINE] [--device DEVICE] [--ollama_model OLLAMA_MODEL]
+                          [--ollama_url OLLAMA_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm}]
+                          [--style STYLE] [--min_shot MIN_SHOT] [--max_shot MAX_SHOT]
+                          [--video_size VIDEO_SIZE] [--seed SEED] [--stop_after {speakers,shots}]
+                          [-o OUTPUT_DIR]
+                          ebook
+
+Prototype: turn one chapter of an ebook into a videobook (mp4, soft subtitles).
+A local LLM (Ollama) lists the characters and the places, tells who says each quoted text, cuts the chapter into
+shots and writes their pictures. e2a speaks the chapter with one voice per character, a local image model draws one
+picture per shot and ffmpeg puts them together with a slow zoom or pan.
+Each step is saved as JSON in the work folder and done again only when what it is made from changed: correct a
+speaker, a voice, a look or a prompt in "result", start the same command again and only what follows is redone.
+Options this tool does not know (--speed, --temperature...) are given to e2a.
+
+positional arguments:
+  ebook                 Ebook file: epub, txt (one chapter), or any format calibre converts
+
+options:
+  -h, --help            show this help message and exit
+  -c CHAPTER, --chapter CHAPTER
+                        Chapter number, as numbered by --list_chapters (default: 1)
+  --list_chapters       Print the chapters and stop
+  -l LANGUAGE, --language LANGUAGE
+                        Language of the ebook, e2a ISO-639-3 code (default: eng)
+  --voice VOICE         Voice file of the narrator (default: the TTS engine's own)
+  --tts_engine TTS_ENGINE
+                        e2a TTS engine (default: e2a's own)
+  --device DEVICE       Device of the TTS and image models, named as in e2a (default: e2a's own, the GPU
+                        when there is one for the pictures)
+  --ollama_model OLLAMA_MODEL
+                        Ollama model, downloaded on first use (default: qwen3.5:4b)
+  --ollama_url OLLAMA_URL
+                        Ollama server (default: http://127.0.0.1:11434)
+  --image_model {auto,flux2-klein,dreamshaper-lcm}
+                        Image model (default: auto, flux2-klein on a CUDA or ROCm GPU with 12 GB or
+                        more, else dreamshaper-lcm)
+  --style STYLE         Style of every picture, in English
+  --min_shot MIN_SHOT   Shortest time a picture stays, in seconds (default: 4)
+  --max_shot MAX_SHOT   Longest time a picture stays, in seconds, a longer sentence excepted (default:
+                        20)
+  --video_size VIDEO_SIZE
+                        Video size (default: 1280x720)
+  --seed SEED           Seed of the pictures (default: 1)
+  --stop_after {speakers,shots}
+                        Stop once the speakers, or the shots and their prompts, are written, to correct
+                        them
+  -o OUTPUT_DIR, --output_dir OUTPUT_DIR
+                        Work folder, the video is written in it (default:
+                        audiobooks/videobooks/<ebook>_chapter<number>)
+
+examples:
+  ebook2videobook.py ebooks/book.epub --list_chapters
+  ebook2videobook.py ebooks/book.epub --chapter 3
+  ebook2videobook.py ebooks/livre.epub --chapter 2 --language fra --ollama_model qwen3.5:9b --device cuda
+  ebook2videobook.py ebooks/book.epub --chapter 3 --stop_after speakers
 ```
 
 <a id="cloned-voices"></a>
