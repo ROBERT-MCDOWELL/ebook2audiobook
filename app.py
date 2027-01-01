@@ -28,11 +28,22 @@ def check_uv()->bool:
     print(error)
     return False
 
+def check_docker_packages()->bool:
+    from lib.classes.device_installer import DeviceInstaller
+    missing = DeviceInstaller().missing_requirements()
+    if not missing:
+        return True
+    error=f'''***********
+{legends['error_docker_packages_missing'].format(pkgs=', '.join(missing), full=FULL_DOCKER)}
+***********'''
+    print(error)
+    return False
+
 def check_virtual_env(script_mode:str)->bool:
     current_version=sys.version_info[:2]  # (major, minor)
     search_python_env = str(os.path.basename(sys.prefix))
     if script_mode == FULL_DOCKER:
-        return check_uv()
+        return check_uv() and check_docker_packages()
     if search_python_env == 'python_env':
         # the launchers rebuild a python_env of any other python: one outside min/max was made by hand, with packages
         # e2a never resolved for it (a python 3.13 one ran gradio 5.50 against the 6.32 pin and failed in build_interface)

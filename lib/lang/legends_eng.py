@@ -371,6 +371,7 @@ legends = {
     'error_conf_outdated': 'Wrong configuration: {file} lacks {missing}, which this version of ebook2audiobook needs.\nIt comes from an older version, or was edited with entries removed.\nPut back the conf.py of this version, then apply your own changes to it again.',
     'error_unrecognized_option': 'Error: Unrecognized option "{arg}"',
     'error_full_docker_internal': '{full} is only an internal option for the docker itself. Use {build} if you need to build a docker image.',
+    'error_docker_packages_missing': 'Missing from this container: {pkgs}.\n{full} installs nothing, it only runs inside an ebook2audiobook image, which has every package. If this is one, pull or rebuild it.\nAnywhere else (Google Colab, a container of your own), do not set IN_DOCKER and start "./e2a.sh" without --script_mode: it installs everything needed.',
     'error_share_headless': '--share option is only allowed in non-headless mode.',
     'error_port_in_use': 'Error: Port {port} is already in use. The web interface may already be running, or another program uses this port: close it, then start again.',
     'error_port_unavailable': 'Error: Port {port} cannot be opened ({error}). Another program holds it, or Windows reserves it (Hyper-V, WSL, Docker: netsh int ipv4 show excludedportrange protocol=tcp). Free it, then start again.',

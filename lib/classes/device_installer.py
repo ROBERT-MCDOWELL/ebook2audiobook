@@ -2285,6 +2285,35 @@ class DeviceInstaller():
             self.drop_pip_cache()
             return 1
 
+    def missing_requirements(self)->list:
+        # full_docker installs nothing, its image has every package of requirements.txt: the build stops when one cannot
+        # be installed. One missing is a container made by hand, IN_DOCKER=1 set outside the image, with its own package
+        # list (crash report 6ea2e07fac0ec591: Google Colab without pytesseract, found missing at the first image to OCR).
+        # torch, transformers and onnxruntime stay out, the device decides which build stands for them
+        missing = []
+        try:
+            with open(requirements_file, 'r', encoding='utf-8') as f:
+                lines = f.read().splitlines()
+        except OSError:
+            return missing
+        for line in lines:
+            spec, _, marker = line.split('#', 1)[0].partition(';')
+            spec = spec.strip()
+            # a git or local package: the name of its distribution is not in its line
+            if not spec or 'git+' in spec or '://' in spec or os.path.isdir(spec):
+                continue
+            head = self.pkg_head(spec)
+            if head in self.torch_family or head in self.device_pkgs:
+                continue
+            try:
+                if marker.strip() and not self.eval_marker(marker.strip()):
+                    continue
+            except ValueError:
+                continue
+            if not self.get_package_version(head):
+                missing.append(head)
+        return missing
+
     def remove_unusable_torchcodec(self)->None:
         # pyannote-audio 4 depends on torchcodec, so on torch < 2.9 (cu118/121/124, rocm <= 6.2.4, jetson5/6: no
         # torchcodec matches them, see has_torchcodec_stack()) PyPI's newest one comes along, built for the newest
