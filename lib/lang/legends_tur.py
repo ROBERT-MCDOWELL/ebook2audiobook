@@ -371,6 +371,7 @@ legends = {
     'error_conf_outdated': 'Yanlış yapılandırma: {file}, bu ebook2audiobook sürümünün ihtiyaç duyduğu {missing} öğesinden yoksun.\nDaha eski bir sürümden geliyor veya girdiler kaldırılmış olarak düzenlendi.\nBu sürümün conf.py öğesini geri koyun, ardından kendi değişikliklerinizi tekrar uygulayın.',
     'error_unrecognized_option': 'Hata: tanınmayan seçenek "{arg}"',
     'error_full_docker_internal': '{full} yalnızca docker\'ın kendisi için dahili bir seçenektir. Docker imajı oluşturmak için {build} kullanın.',
+    'error_docker_packages_missing': 'Bu konteynerde eksik olan: {pkgs}.\n{full} hiçbir şey yüklemez, yalnızca tüm paketlere sahip bir ebook2audiobook görüntüsü içinde çalışır. Bu bir tane ise çekin veya yeniden oluşturun.\nBaşka herhangi bir yerde (Google Colab, kendi konteyneriniz) IN_DOCKER öğesini ayarlamayın ve "./e2a.sh" öğesini --script_mode olmadan başlatmayın: Gerekli olan her şeyi yükler.',
     'error_share_headless': '--share seçeneğine yalnızca headless olmayan modda izin verilir.',
     'error_port_in_use': 'Hata: {port} numaralı bağlantı noktası zaten kullanımda. Web arayüzü zaten çalışıyor olabilir veya başka bir program bu bağlantı noktasını kullanıyor olabilir: Programı kapatın, ardından yeniden başlatın.',
     'error_port_unavailable': 'Hata: {port} numaralı bağlantı noktası açılamıyor ({error}). Başka bir program tarafından kullanılıyor veya Windows tarafından ayrılmış (Hyper-V, WSL, Docker: netsh int ipv4 show excludedportrange protocol=tcp). Bağlantı noktasını serbest bırakın, ardından yeniden başlatın.',

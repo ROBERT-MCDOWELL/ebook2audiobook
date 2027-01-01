@@ -371,6 +371,7 @@ legends = {
     'error_conf_outdated': 'Ìtò létòlétò tí kò tọ́: {file} kò ní {missing}, èyí tí ìkànnì ebook2audiobook yìí nílò.\nÓ wá láti ẹya àtijọ́, tàbí wọ́n ti ṣàtúnṣe rẹ̀ pẹ̀lú yíyọ àwọn ìkọ̀wé kúrò.\nFi conf.py ti ẹ̀yà yìí padà sí ipò, lẹ́yìn náà lo àwọn àyípadà tìrẹ sí i lẹ́ẹ̀kan síi.',
     'error_unrecognized_option': 'Àṣìṣe: àṣàyàn tí a kò mọ̀ "{arg}"',
     'error_full_docker_internal': '{full} jẹ́ àṣàyàn inú fún docker fúnra rẹ̀ nìkan. Ẹ lo {build} tí ẹ bá fẹ́ kọ́ àwòrán docker.',
+    'error_docker_packages_missing': 'Kò sí nínú apoti yìí: {pkgs}.\n{full} kò fi ohunkohun sílẹ̀, ó kàn ń ṣiṣẹ́ nínú àwòrán ebook2audiobook, èyí tí ó ní gbogbo àkópọ̀. Tí èyí bá jẹ́ ọ̀kan, fa síta tàbí kó o tún un kọ́.\nNíbikíbi mìíràn (Google Colab, apoti ti ara rẹ), má ṣe ṣètò IN_DOCKER kí o sì bẹ̀rẹ̀ "./e2a.sh" láìsí --script_mode: ó ń fi gbogbo ohun tí ó nílò sí i.',
     'error_share_headless': 'Àṣàyàn --share ni a gbà láàyè nìkan ní ipò tí kì í ṣe headless.',
     'error_port_in_use': 'Àṣìṣe: Ẹnu-ọ̀nà {port} ti wà ní lílò tẹ́lẹ̀. Ó ṣeé ṣe kí ìlànà ayélujára ti ń ṣiṣẹ́ tẹ́lẹ̀, tàbí kí ètò mìíràn máa lo ibi ìsopọ̀ yìí: pa á, kí o sì tún bẹ̀rẹ̀.',
     'error_port_unavailable': 'Àṣìṣe: A kò lè ṣí ẹ̀nu-ọ̀nà {port} ({error}). Ètò mìíràn ló ń lò ó, tàbí Windows ló ń fi pamọ́ (Hyper-V, WSL, Docker: netsh int ipv4 show excludedportrange protocol=tcp). Tú u sílẹ̀, lẹ́yìn náà bẹ̀rẹ̀ lẹ́ẹ̀kan síi.',

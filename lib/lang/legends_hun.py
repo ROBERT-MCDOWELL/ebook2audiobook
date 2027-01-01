@@ -371,6 +371,7 @@ legends = {
     'error_conf_outdated': 'Hibás konfiguráció: A(z) {file} nem rendelkezik a(z) {missing} elemmel, amelyre az ebook2audiobook ezen verziójának szüksége van.\nEgy régebbi verzióból származik, vagy szerkesztették, és töröltek belőle bejegyzéseket.\nÁllítsa vissza ennek a verziónak a(z) conf.py elemét, majd alkalmazza rá újra a saját módosításait.',
     'error_unrecognized_option': 'Hiba: ismeretlen opció: "{arg}"',
     'error_full_docker_internal': 'A(z) {full} csak a docker belső opciója. Docker-kép készítéséhez használja ezt: {build}.',
+    'error_docker_packages_missing': 'Ebből a tárolóból hiányzik: {pkgs}.\nA(z) {full} nem telepít semmit, csak egy ebook2audiobook-képen belül fut, amely minden csomagot tartalmaz. Ha ez az egyik, akkor töltse le vagy építse újra.\nBárhol máshol (Google Colab, saját konténer) ne állítsa be a következőt: IN_DOCKER, és ne indítsa el a következőt: "./e2a.sh" a következő nélkül: --script_mode – ez telepít mindent, ami szükséges.',
     'error_share_headless': 'A --share opció csak nem headless módban engedélyezett.',
     'error_port_in_use': 'Hiba: A(z) {port} port már használatban van. Lehet, hogy a webes felület már fut, vagy egy másik program használja ezt a portot: zárja be, majd indítsa újra.',
     'error_port_unavailable': 'Hiba: A(z) {port} portot nem lehet megnyitni ({error}). Egy másik program foglalja, vagy a Windows tartja fenn (Hyper-V, WSL, Docker: netsh int ipv4 show excludedportrange protocol=tcp). Szabadítsa fel, majd indítsa újra.',

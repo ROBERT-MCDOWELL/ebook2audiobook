@@ -371,6 +371,7 @@ legends = {
     'error_conf_outdated': 'تكوين غير صحيح: يفتقر {file} إلى {missing}، وهو ما يحتاجه هذا الإصدار من ebook2audiobook.\nإنه من إصدار أقدم، أو تم تعديله مع إزالة الإدخالات.\nأعد conf.py هذا الإصدار، ثم طبّق تغييراتك عليه مرة أخرى.',
     'error_unrecognized_option': 'خطأ: خيار غير معروف "{arg}"',
     'error_full_docker_internal': '{full} خيار داخلي خاص بـ docker نفسه فقط. استخدم {build} إذا كنت تريد بناء صورة docker.',
+    'error_docker_packages_missing': 'غير موجود في هذه الحاوية: {pkgs}.\nلا يقوم {full} بتثبيت أي شيء، بل يعمل فقط داخل صورة ebook2audiobook، التي تحتوي على كل الحزم. إذا كان هذا هو الحال، فقم بسحبه أو إعادة بنائه.\nفي أي مكان آخر (Google Colab، حاوية خاصة بك)، لا تقم بتعيين IN_DOCKER وابدأ "./e2a.sh" بدون --script_mode: فهو يقوم بتثبيت كل ما هو مطلوب.',
     'error_share_headless': 'خيار --share مسموح فقط في الوضع غير headless.',
     'error_port_in_use': 'خطأ: المنفذ {port} قيد الاستخدام بالفعل. قد تكون واجهة الويب قيد التشغيل بالفعل، أو قد يستخدم برنامج آخر هذا المنفذ: أغلقه، ثم ابدأ مرة أخرى.',
     'error_port_unavailable': 'خطأ: لا يمكن فتح المنفذ {port} ({error}). يحتفظ به برنامج آخر، أو يحجزه نظام التشغيل Windows (Hyper-V، WSL، Docker: netsh int ipv4 show excludedportrange protocol=tcp). حرره، ثم ابدأ مرة أخرى.',

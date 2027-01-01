@@ -371,6 +371,7 @@ legends = {
     'error_conf_outdated': '配置有误：{file}缺少此版本的 ebook2audiobook 所需的{missing}。\n它来自旧版本，或者在编辑时删除了条目。\n将此版本的conf.py还原，然后再次对其应用您自己的更改。',
     'error_unrecognized_option': '错误：无法识别的选项 "{arg}"',
     'error_full_docker_internal': '{full} 仅是 docker 自身使用的内部选项。如需构建 docker 镜像，请使用 {build}。',
+    'error_docker_packages_missing': '此容器中缺少：{pkgs}。\n{full}不会安装任何内容，它仅在包含所有软件包的ebook2audiobook镜像中运行。如果这是其中之一，请拉取或重建它。\n在任何其他地方（Google Colab、您自己的容器），请勿设置IN_DOCKER并启动"./e2a.sh"，而不使用--script_mode：它会安装所有必需项。',
     'error_share_headless': '--share 选项仅允许在非 headless 模式下使用。',
     'error_port_in_use': '错误：端口{port}已在使用中。Web界面可能已经在运行，或者另一个程序正在使用此端口：请将其关闭，然后重新启动。',
     'error_port_unavailable': '错误：无法打开端口{port}（{error}）。另一个程序占用了它，或者Windows保留了它（Hyper-V、WSL、Docker：netsh int ipv4 show excludedportrange protocol=tcp）。释放它，然后重新启动。',

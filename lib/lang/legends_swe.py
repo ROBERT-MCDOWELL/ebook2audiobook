@@ -371,6 +371,7 @@ legends = {
     'error_conf_outdated': 'Felaktig konfiguration: {file} saknar {missing}, vilket den här versionen av ebook2audiobook kräver.\nDen kommer från en äldre version eller har redigerats så att poster tagits bort.\nÅterställ conf.py från den här versionen och lägg sedan tillbaka dina egna ändringar.',
     'error_unrecognized_option': 'Fel: okänd flagga "{arg}"',
     'error_full_docker_internal': '{full} är enbart en intern flagga för Docker. Använd {build} om du behöver bygga en Docker-avbildning.',
+    'error_docker_packages_missing': 'Saknas från denna behållare: {pkgs}.\n{full} installerar ingenting, det körs bara inuti en ebook2audiobook-image, som har alla paket. Om det är en sådan ska du hämta eller bygga om den.\nNågon annanstans (Google Colab, en egen container) ska du inte ställa in IN_DOCKER och starta "./e2a.sh" utan --script_mode: det installerar allt som behövs.',
     'error_share_headless': 'Flaggan --share tillåts bara utanför headless-läge.',
     'error_port_in_use': 'Fel: port {port} används redan. Webbgränssnittet körs kanske redan, eller så använder ett annat program porten: stäng det och starta sedan igen.',
     'error_port_unavailable': 'Fel: port {port} kan inte öppnas ({error}). Ett annat program använder den, eller så reserverar Windows den (Hyper-V, WSL, Docker: netsh int ipv4 show excludedportrange protocol=tcp). Frigör den och starta sedan igen.',

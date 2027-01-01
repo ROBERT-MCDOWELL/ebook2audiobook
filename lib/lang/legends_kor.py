@@ -371,6 +371,7 @@ legends = {
     'error_conf_outdated': '잘못된 구성: {file}에 이 버전의 ebook2audiobook에 필요한 {missing}이(가) 없습니다.\n이전 버전에서 가져왔거나 항목이 삭제된 상태로 편집되었습니다.\n이 버전의 conf.py을(를) 다시 넣은 다음, 여기에 다시 본인만의 변경 사항을 적용하세요.',
     'error_unrecognized_option': '오류: 인식할 수 없는 옵션 "{arg}"',
     'error_full_docker_internal': '{full}은(는) docker 자체에서만 쓰는 내부 옵션입니다. docker 이미지를 빌드하려면 {build}을(를) 사용하세요.',
+    'error_docker_packages_missing': '이 컨테이너에서 누락된 항목: {pkgs}.\n{full}은(는) 아무것도 설치하지 않고, 모든 패키지를 포함하는 ebook2audiobook 이미지 내에서만 실행됩니다. 이것이 하나라면, 가져오거나 다시 빌드하세요.\n다른 곳(Google Colab, 자체 컨테이너)에서는 IN_DOCKER을 설정하지 말고 --script_mode 없이 "./e2a.sh"을 시작하세요. 필요한 모든 것이 설치됩니다.',
     'error_share_headless': '--share 옵션은 headless가 아닌 모드에서만 사용할 수 있습니다.',
     'error_port_in_use': '오류: 포트 {port}이(가) 이미 사용 중입니다. 웹 인터페이스가 이미 실행 중이거나 다른 프로그램이 이 포트를 사용하고 있을 수 있습니다. 해당 프로그램을 종료한 다음 다시 시작하세요.',
     'error_port_unavailable': '오류: 포트 {port}을(를) 열 수 없습니다({error}). 다른 프로그램이 해당 포트를 점유하고 있거나 Windows가 해당 포트를 예약합니다(Hyper-V, WSL, Docker: netsh int ipv4 show excludedportrange protocol=tcp). 포트를 해제한 다음 다시 시작하세요.',

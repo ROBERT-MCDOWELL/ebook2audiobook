@@ -371,6 +371,7 @@ legends = {
     'error_conf_outdated': 'Konfigurasi salah: {file} ora duwe {missing}, sing dibutuhake dening versi ebook2audiobook iki.\nIki asale saka versi sing luwih lawas, utawa wis diowahi kanthi mbusak entri.\nBaliake conf.py saka versi iki, banjur terapke maneh pangowahanmu dhewe.',
     'error_unrecognized_option': 'Kesalahan: opsi ora dikenal "{arg}"',
     'error_full_docker_internal': '{full} mung opsi internal kanggo docker dhéwé. Gunakake {build} yen arep nggawe image docker.',
+    'error_docker_packages_missing': 'Ora ana ing kontainer iki: {pkgs}.\n{full} ora nginstal apa-apa, mung mlaku ing njero gambar ebook2audiobook, sing nduweni saben paket. Yen iki siji, tarik utawa gawe maneh.\nIng endi wae (Google Colab, kontainer sampeyan dhewe), aja nyetel IN_DOCKER lan miwiti "./e2a.sh" tanpa --script_mode: iki bakal nginstal kabeh sing dibutuhake.',
     'error_share_headless': 'Opsi --share mung diidini ing mode non-headless.',
     'error_port_in_use': 'Kesalahan: Port {port} wis digunakake. Antarmuka web bisa uga wis mlaku, utawa program liya nggunakake port iki: tutup, banjur miwiti maneh.',
     'error_port_unavailable': 'Kesalahan: Port {port} ora bisa dibukak ({error}). Program liya nyekel port kasebut, utawa Windows nyimpen port kasebut (Hyper-V, WSL, Docker: netsh int ipv4 show excludedportrange protocol=tcp). Bebasken, banjur miwiti maneh.',

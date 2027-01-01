@@ -371,6 +371,7 @@ legends = {
     'error_conf_outdated': '構成が正しくありません：{file}に、このバージョンのebook2audiobookに必要な{missing}がありません。\n古いバージョンからのものであるか、エントリが削除されて編集されたものです。\nこのバージョンのconf.pyを元に戻してから、再度独自の変更を適用してください。',
     'error_unrecognized_option': 'エラー: 認識できないオプション "{arg}"',
     'error_full_docker_internal': '{full} は docker 自身の内部専用オプションです。docker イメージをビルドするには {build} を使用してください。',
+    'error_docker_packages_missing': 'このコンテナに不足しているもの：{pkgs}。\n{full}は何もインストールせず、すべてのパッケージを含むebook2audiobookイメージ内でのみ実行されます。これが1つの場合は、プルするか再ビルドしてください。\nその他の場所（Google Colab、独自のコンテナ）では、IN_DOCKERを設定せず、--script_modeなしで"./e2a.sh"を起動しないでください。必要なものがすべてインストールされます。',
     'error_share_headless': '--share オプションは headless 以外のモードでのみ使用できます。',
     'error_port_in_use': 'エラー：ポート{port}は既に使われています。Webインターフェースが既に実行されているか、別のプログラムがこのポートを使用している可能性があります。閉じてから、再度起動してください。',
     'error_port_unavailable': 'エラー：ポート{port}を開くことができません（{error}）。別のプログラムがポートを占有しているか、Windowsがポートを予約しています（Hyper-V、WSL、Docker: netsh int ipv4 show excludedportrange protocol=tcp）。ポートを解放してから、再度起動してください。',
