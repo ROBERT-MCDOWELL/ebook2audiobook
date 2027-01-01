@@ -2480,6 +2480,67 @@ class DeviceInstaller():
             return 0
         return self.reinstall_incomplete(incomplete)
 
+    def torch_missing_dependencies(self)->tuple:
+        # (torch's requirement as installed, the packages it leads to that are not): every Requires-Dist from torch down,
+        # extras followed: rocm[libraries] and cuda-toolkit[cublas,...] hang the GPU libraries off theirs, which uv pip
+        # check does not look at. torch's own device-<target> extras, the GPU code of AMD's split wheels, are the ones
+        # whose amd-torch-device-<target> is installed (rocm_kpacks_missing() tells a target without it)
+        torch_version = self.get_package_version('torch')
+        if not torch_version or '+' not in torch_version:
+            return None, []
+        try:
+            # comes with the requirements: not there yet, this is the env's first start and torch was just installed
+            from packaging.requirements import Requirement
+        except ImportError:
+            return None, []
+        provided = distribution('torch').metadata.get_all('Provides-Extra') or []
+        extras = sorted(extra for extra in provided if extra.startswith('device-') and self.get_package_version(f'amd-torch-{extra}'))
+        missing = []
+        stack = [('torch', frozenset(extras))]
+        seen = set(stack)
+        while stack:
+            name, wanted = stack.pop()
+            for line in distribution(name).requires or []:
+                req = Requirement(line)
+                if req.marker is not None and not any(req.marker.evaluate({'extra': extra}) for extra in {'', *wanted}):
+                    continue
+                head = self.pkg_head(req.name)
+                node = (head, frozenset(req.extras))
+                if node in seen:
+                    continue
+                seen.add(node)
+                if self.get_package_version(head):
+                    stack.append(node)
+                elif head not in missing:
+                    missing.append(head)
+        return f"torch{'[' + ','.join(extras) + ']' if extras else ''}=={torch_version}", sorted(missing)
+
+    def repair_torch_dependencies(self)->int:
+        # a package torch depends on gone while torch, torchaudio and torchcodec are the row's: nothing put it back.
+        # _needs_reinstall() only looks at those three, install_missing_dependencies() leaves the GPU runtimes to this
+        # step (dependency_skip_re), and every start failed at the first import of torch. Crash report 1739bc6f22d9fbc0:
+        # torch 2.14.0+rocm10.1.0 without rocm-sdk-core, which AMD's rocm_sdk.find_libraries() turns into "cannot access
+        # local variable 'py_module'" (it catches the ModuleNotFoundError and goes on). torch asked for at its installed
+        # version, from its own index: uv keeps it and downloads the missing packages only
+        try:
+            requirement, missing = self.torch_missing_dependencies()
+        except Exception as e:
+            error = f'repair_torch_dependencies(): {e}'
+            print(error)
+            return 0
+        if not missing:
+            return 0
+        msg = legends['msg_installing_missing_deps'].format(pkgs=', '.join(missing))
+        print(msg)
+        try:
+            subprocess.check_call(self._uv_pip('install', '--no-cache', requirement, '--index-url', self.torch_pin_index(requirement)))
+        except subprocess.CalledProcessError as e:
+            msg = legends['msg_install_pkg_failed'].format(pkg=', '.join(missing), e=e)
+            print(msg)
+            return 1
+        importlib.invalidate_caches()
+        return 0
+
     def missing_record_files(self, dist:Any)->list:
         # the code files RECORD lists that are gone. RECORD itself: Distribution.files leaves out the entries whose
         # file is gone (python >= 3.12). Versioned shared libraries count: the CUDA runtime wheels ship nothing else
@@ -4110,6 +4171,11 @@ class DeviceInstaller():
                     # every start, torch in place or not reinstalled: an env already holding another CUDA major's
                     # wheels is repaired before the GPU probe and the first torch import
                     if self.repair_gpu_runtimes() == 1:
+                        return 1
+                    # not the torch installed with --no-deps from a wheel of its own (jetson, vulkan, TheRock's Windows ROCm):
+                    # no index to take its dependencies from
+                    torch_indexed = matrix_entry.get('index') or not (device_info['name'] in [devices['JETSON']['proc'], devices['VULKAN']['proc']] or (device_info['name'] == devices['ROCM']['proc'] and self.system == systems['WINDOWS']))
+                    if torch_indexed and self.repair_torch_dependencies() == 1:
                         return 1
                     self.link_os_libgomp('python_env', device_info)
                     # an inherited one would make sitecustomize.py answer 0 for torch in the probe too: it asks torch

@@ -46,6 +46,7 @@ tinytag
 soundfile
 unidecode
 langdetect
+markdown
 phonemizer
 indic-nlp-library
 pytesseract
