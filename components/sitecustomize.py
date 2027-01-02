@@ -17,6 +17,7 @@ It makes torch.xpu report no device when E2A_XPU_UNUSABLE=1 (Intel GPU torch xpu
 cannot run on: its device count is a Windows access violation).
 It makes torch.cuda report no device when E2A_CUDA_UNUSABLE=1 or E2A_ROCM_UNUSABLE=1
 (NVIDIA / AMD GPUs torch cannot run on: their GPU test failed, hung or killed the process).
+It turns oneDNN off on an x86_64 CPU without SSE4.1 ('could not create a primitive').
 It clears the executable stack flag of torch's libraries on glibc 2.41+ before torch loads them
 (ROCm libamdhip64.so: 'cannot enable executable stack as shared object requires').
 """
@@ -126,6 +127,41 @@ def patch_torch_cuda(mod: ModuleType)->None:
     cuda.device_count = _no_cuda_device_count
     cuda.is_available = _no_cuda_is_available
     warn(f"torch.cuda reports no device ({'E2A_ROCM_UNUSABLE' if hip else 'E2A_CUDA_UNUSABLE'}=1)")
+
+def lacks_sse41(mod: ModuleType)->bool:
+    """An x86_64 CPU without SSE4.1. False when nothing says so (arm64, CPU flags hidden by a sandbox)."""
+    get_capabilities = getattr(getattr(mod, 'cpu', None), 'get_capabilities', None)
+    if get_capabilities is not None:
+        return get_capabilities().get('sse4_1') is False
+    # older torch (the engines' venvs): its kernels level first, a CPU with AVX2 has SSE4.1
+    get_level = getattr(getattr(mod.backends, 'cpu', None), 'get_cpu_capability', None)
+    if get_level is None or get_level() not in ('DEFAULT', 'NO AVX'):
+        return False
+    if sys.platform == 'win32':
+        import ctypes
+        # PF_SSE4_1_INSTRUCTIONS_AVAILABLE 37
+        return os.environ.get('PROCESSOR_ARCHITECTURE', '').upper() == 'AMD64' and not ctypes.windll.kernel32.IsProcessorFeaturePresent(37)
+    try:
+        with open('/proc/cpuinfo', 'r', encoding='utf-8', errors='replace') as f:
+            for line in f:
+                if line.startswith('flags'):
+                    return 'sse4_1' not in line.split()
+    except OSError:
+        pass
+    return False
+
+def patch_torch_mkldnn(mod: ModuleType)->None:
+    """oneDNN off on a CPU without SSE4.1, the least its kernels run on (AMD K10: Phenom, Athlon II, Turion II...).
+
+    torch gives it the CPU convolutions and LSTMs without checking: 'RuntimeError: could not create a primitive' (crash
+    report 3408385a7f15c981, kNN-VC's load), or a native crash (SIGILL in an LSTM, SIGFPE in a convolution of torch
+    2.3 / 2.5), so the CPU flags are read and no convolution is tried. torch's own kernels take over, slower."""
+    try:
+        if lacks_sse41(mod):
+            mod.backends.mkldnn.enabled = False
+            warn('oneDNN off (CPU without SSE4.1)')
+    except Exception as e:
+        warn(f'oneDNN check failed: {e!r}')
 
 PT_GNU_STACK = 0x6474e551
 PF_X = 0x1
@@ -298,6 +334,7 @@ if patch_enabled:
                 # first, before patch_torch() runs any third-party import
                 patch_torch_xpu(module)
                 patch_torch_cuda(module)
+                patch_torch_mkldnn(module)
                 patch_torch_load(module)
                 patch_torch(module)
 

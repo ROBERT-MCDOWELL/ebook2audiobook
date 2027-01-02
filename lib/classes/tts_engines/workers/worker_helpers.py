@@ -35,6 +35,26 @@ def stdin_to_devnull()->BinaryIO:
     os.close(null_fd)
     return requests
 
+def lacks_sse41(torch:Any)->bool:
+    # an x86_64 CPU without SSE4.1, False when nothing says so: same as sitecustomize.py's, see there
+    get_capabilities = getattr(torch.cpu, 'get_capabilities', None)
+    if get_capabilities is not None:
+        return get_capabilities().get('sse4_1') is False
+    get_level = getattr(torch.backends.cpu, 'get_cpu_capability', None)
+    if get_level is None or get_level() not in ('DEFAULT', 'NO AVX'):
+        return False
+    if sys.platform == 'win32':
+        import ctypes
+        return os.environ.get('PROCESSOR_ARCHITECTURE', '').upper() == 'AMD64' and not ctypes.windll.kernel32.IsProcessorFeaturePresent(37)
+    try:
+        with open('/proc/cpuinfo', 'r', encoding='utf-8', errors='replace') as f:
+            for line in f:
+                if line.startswith('flags'):
+                    return 'sse4_1' not in line.split()
+    except OSError:
+        pass
+    return False
+
 def torch_shims(torch:Any)->None:
     # torch as e2a's device detection left it for this machine, called by every worker right after it imports torch and
     # before anything else does (transformers asks for devices at import, CPU sessions included):
@@ -43,7 +63,9 @@ def torch_shims(torch:Any)->None:
     # - E2A_CUDA_UNUSABLE / E2A_ROCM_UNUSABLE: e2a found torch cannot run on the NVIDIA / AMD GPUs (their GPU test
     #   failed, hung or killed the probe). Code that picks 'cuda' whenever torch.cuda.is_available() says yes stays on
     #   the CPU. Each flag hides only the torch it was set for
-    # e2a's sitecustomize.py in the venv sets both too, but a distro python's own sitecustomize.py comes first and hides
+    # - a CPU without SSE4.1: oneDNN cannot run there ('could not create a primitive', or a native crash) and torch gives
+    #   it the convolutions and LSTMs anyway. Turned off, torch's own kernels take over
+    # e2a's sitecustomize.py in the venv sets them too, but a distro python's own sitecustomize.py comes first and hides
     # the venv's copy
     # - torch built without distributed support (USE_DISTRIBUTED=0: the jetson wheels, e2a's macOS +vulkan builds):
     #   upstream code reaches torch.distributed anyway, where single-process inference only needs its names to exist.
@@ -57,6 +79,11 @@ def torch_shims(torch:Any)->None:
     if os.environ.get('E2A_ROCM_UNUSABLE' if getattr(torch.version, 'hip', None) else 'E2A_CUDA_UNUSABLE') == '1':
         torch.cuda.device_count = lambda: 0
         torch.cuda.is_available = lambda: False
+    try:
+        if lacks_sse41(torch):
+            torch.backends.mkldnn.enabled = False
+    except Exception as e:
+        print(f'torch_shims: oneDNN check failed: {e!r}', file=sys.stderr)
     import torch.distributed as distributed
     if not distributed.is_available():
         try:
