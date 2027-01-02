@@ -39,9 +39,9 @@ class BugReporter:
     note_prefix = 'e2a note: '
     dll_error_re = re.compile(r'Error loading "([^"]+?\.(?:dll|pyd))"', re.IGNORECASE)
     pyd_error_re = re.compile(r'DLL load failed while importing (\w+)')
-    # an extension module whose first init failed and was swallowed, imported again (numpy >= 2.4 on a CPU below its
-    # x86-64-v2 baseline: crash report 6f6deab31c15347b): the first error is gone, the CPU says what it was
-    reinit_error_re = re.compile(r'cannot load module more than once per process')
+    # the instruction sets a report lists, /proc/cpuinfo names (see cpu_features())
+    cpu_flags_x86 = ('ssse3', 'sse4_1', 'sse4_2', 'popcnt', 'avx', 'avx2', 'fma', 'f16c', 'bmi2', 'avx512f')
+    cpu_flags_arm = ('asimd', 'asimddp', 'asimdhp', 'i8mm', 'bf16', 'sve')
     # the VC++ runtime torch's DLLs link, reported by dll_probe() with the copy and version this process got
     vc_runtime_dlls = ('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
     selftest_timeout = 45
@@ -627,7 +627,7 @@ print(json.dumps(out))
                 platform=platform.platform(), machine=platform.machine(), python=platform.python_version(),
                 build=self.build_id(), origin=self.origin(), modified=self.modified(), script_mode=self.script_mode,
                 in_docker=os.environ.get('IN_DOCKER') == '1' or os.path.exists('/.dockerenv'),
-                cpu_count=os.cpu_count(), ram_gb=ram_gb, device_info={}, gpus=self.gpu_list(),
+                cpu=self.cpu_features(), cpu_count=os.cpu_count(), ram_gb=ram_gb, device_info={}, gpus=self.gpu_list(),
                 env={k: os.environ[k] for k in self.env_keys if os.environ.get(k)}, packages={}
             )
         # read again at every report: the first call is often install()'s thread sending an earlier run's native crash
@@ -795,8 +795,6 @@ print(json.dumps(out))
             target = self.dll_target(text, payload.get('traceback') or '')
             if target:
                 runtime['dll_probe'] = self.dll_probe(target)
-            elif self.reinit_error_re.search(text):
-                runtime['cpu'] = self.cpu_features()
         if self.gpu_error_re.search(text):
             runtime['gpu_selftest'] = self.gpu_selftest(payload)
         return runtime
@@ -885,7 +883,7 @@ print(json.dumps(out))
                     missing.append(f'{dep} (needed by {os.path.basename(path)})')
                 elif found is not None and os.path.normcase(os.path.dirname(found)) in own:
                     queue.append(found)
-        return dict(dll=name, package_dlls=sum(len(glob.glob(os.path.join(d, '*.dll'))) for d in own), missing=missing or None, unreadable=unreadable or None, cpu=self.cpu_features(), vc_runtime=self.vc_runtime())
+        return dict(dll=name, package_dlls=sum(len(glob.glob(os.path.join(d, '*.dll'))) for d in own), missing=missing or None, unreadable=unreadable or None, vc_runtime=self.vc_runtime())
 
     def vc_runtime(self)->dict:
         # a DLL failing its initialization with nothing missing can be an outdated VC++ runtime: an msvcp140.dll older than
@@ -944,16 +942,54 @@ print(json.dumps(out))
             return None
 
     def cpu_features(self)->str:
-        # a DLL whose initialization fails with nothing missing is often code built for a newer CPU (numpy >= 2.4 needs
-        # x86-64-v2: SSE4.2, POPCNT; crash report 2d0ce596e20805a1): the CPU and what Windows says it runs
+        # the CPU model and the instruction sets native packages are built for, with /proc/cpuinfo names on every OS. A
+        # missing one can be the whole crash: oneDNN needs SSE4.1 (crash reports 3408385a7f15c981, 23c3da213854f38f: "could
+        # not create a primitive", the CPU guessed from its iGPU), numpy >= 2.4 x86-64-v2: SSE4.2, POPCNT (crash report
+        # 2d0ce596e20805a1: a DLL whose initialization fails with nothing missing)
+        model, names, found = '', self.cpu_flags_x86, set()
         try:
-            import ctypes
-            present = ctypes.windll.kernel32.IsProcessorFeaturePresent
-            # PF_SSE4_2_INSTRUCTIONS_AVAILABLE 38, PF_AVX_INSTRUCTIONS_AVAILABLE 39, PF_AVX2_INSTRUCTIONS_AVAILABLE 40
-            features = ', '.join(f"{name} {'yes' if present(pf) else 'no'}" for name, pf in (('sse4.2', 38), ('avx', 39), ('avx2', 40)))
-            return f'{platform.processor() or platform.machine()} | {features}'
+            if sys.platform == 'win32':
+                import ctypes, winreg
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'HARDWARE\DESCRIPTION\System\CentralProcessor\0') as key:
+                    model = str(winreg.QueryValueEx(key, 'ProcessorNameString')[0])
+                # what Windows says it runs, PF_SSSE3_INSTRUCTIONS_AVAILABLE 36 to PF_AVX512F_INSTRUCTIONS_AVAILABLE 41: it
+                # answers for no other one
+                features = {'ssse3': 36, 'sse4_1': 37, 'sse4_2': 38, 'avx': 39, 'avx2': 40, 'avx512f': 41}
+                names = tuple(features)
+                found = {name for name, pf in features.items() if ctypes.windll.kernel32.IsProcessorFeaturePresent(pf)}
+            elif sys.platform == 'darwin':
+                def sysctl(key:str)->str:
+                    return subprocess.run(['/usr/sbin/sysctl', '-n', key], capture_output=True, text=True, errors='replace', timeout=10).stdout.strip()
+                model = sysctl('machdep.cpu.brand_string')
+                # SSE4.1, AVX1.0...: no such list on Apple Silicon, whose model says it all
+                features = f"{sysctl('machdep.cpu.features')} {sysctl('machdep.cpu.leaf7_features')}".lower()
+                found = set(features.replace('avx1.0', 'avx').replace('.', '_').split())
+                names = names if found else ()
+            else:
+                with open('/proc/cpuinfo', 'r', encoding='utf-8', errors='replace') as f:
+                    cpuinfo = f.read()
+                def field(key:str)->str:
+                    m = re.search(rf'^{key}[ \t]*:[ \t]*(.*)$', cpuinfo, re.M)
+                    return m.group(1) if m else ''
+                model = field('model name')
+                found = set(field('flags').split())
+                if not found and field('Features'):
+                    # an arm64 kernel, under an emulated x86_64 process too: the board (Jetson, Raspberry Pi) or the core's ids
+                    found, names = set(field('Features').split()), self.cpu_flags_arm
+                    if not model:
+                        try:
+                            with open('/proc/device-tree/model', 'r', encoding='utf-8', errors='replace') as f:
+                                model = f.read().strip('\0\n ')
+                        except OSError:
+                            model = f"arm64 implementer {field('CPU implementer')} part {field('CPU part')}"
+                elif not found:
+                    # hidden by a sandbox: not the same as missing
+                    names = ()
         except Exception as e:
-            return f'{type(e).__name__}: {str(e)[:120]}'
+            names = ()
+            model = model or f'{type(e).__name__}: {str(e)[:120]}'
+        features = ', '.join(f"{name} {'yes' if name in found else 'no'}" for name in names) or 'flags unknown'
+        return f"{' '.join(model.split()) or platform.processor() or platform.machine()} | {features}"
 
     def dll_loadable(self, dep:str)->bool:
         # LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS: the process' DLL search (os.add_dll_directory
